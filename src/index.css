@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Цвета «Уника»: Indigo MacBook Neo (корпус) + клавиатура ===== */
+:root {
+  --ink: rgba(0,0,0,0.85); --sec: rgba(0,0,0,0.55); --ter: rgba(0,0,0,0.45);
+  --hair: rgba(0,0,0,0.09); --tint: rgba(0,0,0,0.05); --track: rgba(0,0,0,0.08);
+  --sel: #4B566E; --icon: #4B566E; --btn: #A9B4D0; --btn-ink: #1F2638; --link: #3F4A60;
+  --raised: #FFFFFF; --glass: rgba(255,255,255,0.72); --glass-hi: rgba(255,255,255,0.9);
+  --due: #B4261C; --due-bg: #FBECEA; --chip: #EEF0F5; --chip-ink: #3F4A60;
+  --side: rgba(232,235,242,0.72);
+  /* телефон: серый фон и белые группы (как в Настройках iOS) */
+  --page: #F2F2F7; --group: #FFFFFF;
+  color-scheme: light;
+}
+@media (min-width: 1024px) {
+  :root { --page: #FFFFFF; --group: rgba(0,0,0,0.035); }
+}
+.dark {
+  --ink: rgba(255,255,255,0.88); --sec: rgba(235,235,245,0.6); --ter: rgba(235,235,245,0.45);
+  --hair: rgba(255,255,255,0.1); --tint: rgba(255,255,255,0.07); --track: rgba(255,255,255,0.12);
+  --sel: #5F6A80; --icon: #A9B3C9; --btn: #9AA6C6; --btn-ink: #141822; --link: #B4BED8;
+  --raised: #2C2C30; --glass: rgba(44,44,48,0.72); --glass-hi: rgba(255,255,255,0.1);
+  --due: #FF8F84; --due-bg: rgba(255,90,80,0.16); --chip: rgba(255,255,255,0.08); --chip-ink: #C5CDE0;
+  --side: rgba(90,98,118,0.22);
+  --page: #000000; --group: #1C1C1E;
+  color-scheme: dark;
+}
+@media (min-width: 1024px) {
+  .dark { --page: #1E1E21; --group: rgba(255,255,255,0.05); }
+}
+
+@layer base {
+  html, body { background: var(--page); }
+  body { @apply font-sans text-ink antialiased; letter-spacing: -0.01em; -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  button { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: rgba(154,166,198,0.45); }
+}
+
+@layer components {
+  .glass { background: var(--glass); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: 0 0 0 0.5px var(--hair), 0 2px 10px rgba(10,20,60,0.08), inset 0 1px 0 var(--glass-hi); }
+  .capsule { @apply glass flex items-center rounded-full h-8 px-1; }
+  .cap-btn { @apply inline-flex h-7 min-w-[32px] items-center justify-center gap-1.5 rounded-full px-2 text-[13px] text-sec transition-colors hover:text-ink hover:bg-tint disabled:opacity-40; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-btn text-btnink font-semibold text-[13px] h-8 px-4 transition active:scale-[0.98] disabled:opacity-50;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 3px rgba(40,50,80,0.18); }
+  .btn-plain { @apply inline-flex items-center justify-center gap-1.5 rounded-full glass text-ink text-[13px] font-medium h-8 px-4 transition active:scale-[0.98] disabled:opacity-50; }
+  .btn-text { @apply inline-flex items-center gap-1 text-[13px] text-link hover:opacity-80; }
+  .input { @apply w-full h-9 rounded-lg bg-raised px-3 text-[14px] text-ink outline-none placeholder:text-ter;
+    box-shadow: 0 0 0 0.5px var(--hair), inset 0 1px 2px rgba(0,0,0,0.04); }
+  .input:focus { box-shadow: 0 0 0 3px rgba(154,166,198,0.45); }
+  .group-box { @apply rounded-[26px] lg:rounded-[10px] bg-group overflow-hidden; }
+  .row { @apply flex items-center gap-3 px-4 py-2.5 lg:py-2; }
+  .row + .row, .row-sep + .row-sep { box-shadow: inset 0 0.5px 0 var(--hair); }
+  .sec-title { @apply text-[13px] text-sec px-4 pb-1.5 pt-4 lg:px-0.5 lg:pt-0 lg:pb-2 lg:text-ink lg:font-semibold; }
+  .chip { @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] bg-chip text-chipink; }
+  .label { @apply text-[12px] font-semibold text-sec; }
+}
+
+/* ===== Текст конспектов ===== */
+.prose-note { font-family: ui-serif, "New York", "Source Serif 4", Georgia, serif; font-size: 17px; line-height: 1.65; }
+.prose-note h1 { font-size: 1.7em; font-weight: 600; margin: 1em 0 .4em; }
+.prose-note h2 { font-size: 1.35em; font-weight: 600; margin: 1em 0 .4em; }
+.prose-note h3 { font-size: 1.15em; font-weight: 600; margin: .9em 0 .3em; }
+.prose-note p { margin: .35em 0; }
+.prose-note ul { list-style: disc; padding-left: 1.4em; } .prose-note ol { list-style: decimal; padding-left: 1.4em; }
+.prose-note blockquote { border-left: 2px solid var(--hair); padding-left: 1em; color: var(--sec); font-style: italic; margin: .8em 0; }
+.prose-note a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.prose-note img { max-width: 100%; border-radius: 10px; margin: .6em 0; }
+.prose-note pre { background: var(--tint); padding: .8em 1em; border-radius: 8px; overflow-x: auto; font-size: .85em; }
+.prose-note .ql-align-center { text-align: center; } .prose-note .ql-align-right { text-align: right; } .prose-note .ql-align-justify { text-align: justify; }
+
+/* ===== Редактор Quill в стиле Apple ===== */
+.editor .ql-toolbar.ql-snow { border: none; border-bottom: 0.5px solid var(--hair); padding: 6px 4px; font-family: inherit; }
+.editor .ql-container.ql-snow { border: none; font-size: 17px; }
+.editor .ql-editor { min-height: 50vh; padding: 20px 0 80px; color: var(--ink); font-family: ui-serif, "New York", "Source Serif 4", Georgia, serif; line-height: 1.65; }
+.editor.compact .ql-editor { min-height: 120px; padding: 10px 12px; font-family: inherit; font-size: 14px; }
+.editor.compact .ql-toolbar.ql-snow { padding: 4px; }
+.editor .ql-editor.ql-blank::before { left: 0; color: var(--ter); font-style: normal; font-family: inherit; }
+.editor.compact .ql-editor.ql-blank::before { left: 12px; }
+.editor .ql-editor h1, .editor .ql-editor h2, .editor .ql-editor h3 { font-weight: 600; }
+.editor .ql-editor blockquote { border-left: 2px solid var(--hair); color: var(--sec); }
+.editor .ql-snow .ql-stroke { stroke: var(--ink); } .editor .ql-snow .ql-fill { fill: var(--ink); }
+.editor .ql-snow .ql-picker { color: var(--ink); } .editor .ql-snow .ql-picker-options { background: var(--raised); border-radius: 8px; }
+.editor .ql-snow.ql-toolbar button:hover .ql-stroke, .editor .ql-snow.ql-toolbar button.ql-active .ql-stroke { stroke: var(--sel); }
+.editor .ql-snow.ql-toolbar button.ql-active .ql-fill { fill: var(--sel); }
+@media (max-width: 1023px) {
+  .editor .ql-toolbar.ql-snow { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40;
+    border: none; border-radius: 26px; background: var(--glass); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: 0 0 0 0.5px var(--hair), 0 8px 24px rgba(0,0,0,0.12); display: flex; overflow-x: auto; white-space: nowrap; padding: 8px 10px; }
+  .editor.compact .ql-toolbar.ql-snow { position: static; box-shadow: none; background: transparent; border-bottom: 0.5px solid var(--hair); border-radius: 0; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { scrollbar-width: none; }
+.safe-bottom { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { .safe-bottom { padding-bottom: 48px; } }
