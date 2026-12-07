@@ -119,10 +119,10 @@ export function Dot({ color, size = 10 }) {
 }
 
 const LV = { A1: ['#F1F3F8', '#4B566E'], A2: ['#E5E9F2', '#3F4A60'], B1: ['#D5DBEA', '#323B50'], B2: ['#B9C2DA', '#252C3E'], C1: ['#7984A2', '#FFFFFF'], C2: ['#3F4A60', '#FFFFFF'] }
-export function Level({ level, onClick, active }) {
+export function Level({ level, onClick, active, big }) {
   if (!level) return null
   const [bg, fg] = LV[level] || LV.B1
-  return <span onClick={onClick} className={cn('inline-flex h-[18px] items-center rounded-[5px] px-1.5 text-[10px] font-semibold tracking-wide', onClick && 'cursor-pointer', active === false && 'opacity-40')} style={{ background: bg, color: fg }}>{level}</span>
+  return <span onClick={onClick} className={cn('inline-flex items-center font-semibold tracking-wide transition', big ? 'h-7 rounded-[7px] px-3 text-[13px] lg:text-[14px]' : 'h-[18px] rounded-[5px] px-1.5 text-[10px]', onClick && 'cursor-pointer select-none', active === false && 'opacity-35', active === true && big && 'ring-2 ring-offset-1 ring-offset-[var(--raised)]')} style={{ background: bg, color: fg, '--tw-ring-color': bg }}>{level}</span>
 }
 
 export function Tags({ tags = [], onRemove }) {

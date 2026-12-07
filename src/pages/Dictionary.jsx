@@ -289,10 +289,9 @@ export default function Dictionary() {
           </div>
           <Link to={`/dictionary/train?folder=${folder}`} className="mx-4 mt-3 flex h-[50px] items-center justify-center gap-2 rounded-full bg-btn text-[17px] font-semibold text-btnink lg:hidden"><Layers2 size={18} />Тренировка · {list.length}</Link>
           <div className="flex items-center gap-3 px-4 pb-2.5 pt-4 lg:px-1">
-            <div className="flex rounded-lg bg-tint p-[3px] text-[13px] font-medium lg:text-[14px]">
-              {[null, ...LEVELS].map((l) => (
-                <button key={l || 'all'} onClick={() => setLv(l)} className={cn('rounded-md px-2.5 py-1 transition lg:px-3', lv === l ? 'bg-raised text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-sec hover:text-ink')}>{l || 'Все'}</button>
-              ))}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button onClick={() => setLv(null)} className={cn('h-7 rounded-[7px] px-3 text-[13px] font-semibold transition lg:text-[14px]', lv ? 'bg-tint text-sec hover:text-ink' : 'bg-ink text-page dark:bg-[#E6EAF3] dark:text-[#151A27]')}>Все</button>
+              {LEVELS.map((l) => <Level key={l} big level={l} active={lv ? lv === l : undefined} onClick={() => setLv(lv === l ? null : l)} />)}
             </div>
             <span className="flex-1" />
             <span className="text-[13px] tabular-nums text-sec lg:text-[14px]">{list.length} {plural(list.length, 'слово', 'слова', 'слов')}</span>
