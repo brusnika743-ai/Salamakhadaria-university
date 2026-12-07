@@ -6,11 +6,13 @@ import { db, putBinary, getBinary, deleteBinary } from '../lib/sync'
 import { localPut, localGet, localDel } from '../lib/localfiles'
 import { quickTranslate } from '../lib/free'
 import { enrichWords } from '../lib/ai'
+import { translateSelection } from '../lib/book'
 import { COLORS } from '../lib/utils'
 import { Page, Section, Group, Empty } from '../components/ui'
 
 const norm = (s) => (s || '').replace(/[“”„«»]/g, '"').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
 const docs = new Map() // id -> { kind: 'pdf', doc } | { kind: 'text', pages }
+const uploading = new Set() // книги, копия которых сейчас уходит в репозиторий
 
 /** Папка словаря с названием книги */
 export function bookFolder(source) {
@@ -39,6 +41,7 @@ function textPages(text) {
 async function openBook(source) {
   if (docs.has(source.id)) return docs.get(source.id)
   let blob = await localGet(source.id)
+  if (blob && source.format === 'pdf' && (await blob.slice(0, 4).text()) !== '%PDF') blob = null // испорченная копия — берём заново
   if (!blob && source.file_uri) { blob = await getBinary(source.file_uri); if (blob) localPut(source.id, blob).catch(() => {}) }
   if (!blob) throw new Error('Файл книги есть только на том устройстве, где его загрузили. Загрузи книгу здесь ещё раз.')
   let d
@@ -67,7 +70,8 @@ function Library() {
       const s = db.Source.create({ title: file.name.replace(/\.[^.]+$/, ''), file_name: file.name, file_uri: null, page_count: pageCount, format: isPdf ? 'pdf' : 'text', last_page: 1, size: file.size })
       await localPut(s.id, file)
       // копия в приватный репозиторий — в фоне
-      putBinary(file, 'books').then((uri) => db.Source.update(s.id, { file_uri: uri })).catch(() => db.Source.update(s.id, { upload_failed: true }))
+      uploading.add(s.id)
+      putBinary(file, 'books').then((uri) => db.Source.update(s.id, { file_uri: uri, upload_failed: false })).catch(() => db.Source.update(s.id, { upload_failed: true })).finally(() => uploading.delete(s.id))
       nav(`/reader/${s.id}`)
     } catch (e) { console.error(e); setErr('Не удалось открыть файл. Подходят PDF (с текстом, не скан) и TXT.') }
     setBusy(false)
@@ -90,7 +94,7 @@ function Library() {
           <div key={s.id} className="row">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sel text-white"><BookOpen size={17} /></span>
             <Link to={`/reader/${s.id}`} className="min-w-0 flex-1"><span className="block truncate text-[17px] lg:text-[15px] lg:font-medium">{s.title}</span>
-              <span className="flex items-center gap-1.5 text-[13px] text-sec">стр. {s.last_page || 1} из {s.page_count} · {s.format === 'pdf' ? 'PDF' : 'TXT'}{s.upload_failed && !s.file_uri && <><CloudOff size={12} />только на этом устройстве</>}</span></Link>
+              <span className="flex items-center gap-1.5 text-[13px] text-sec">стр. {s.last_page || 1} из {s.page_count} · {s.format === 'pdf' ? 'PDF' : 'TXT'}{uploading.has(s.id) ? <><Loader2 size={12} className="animate-spin" />сохраняю копию…</> : s.file_uri ? <><Check size={12} />на всех устройствах</> : s.upload_failed ? <><CloudOff size={12} />только на этом устройстве</> : null}</span></Link>
             <button aria-label="Удалить книгу" className="p-2 text-ter hover:text-due" onClick={() => remove(s)}><Trash2 size={16} /></button>
           </div>
         ))}</Group> : <Empty>Пока нет книг</Empty>}
@@ -186,10 +190,11 @@ function Book({ id }) {
     if (cache.current.has(key)) return setPop({ ...base, ...cache.current.get(key) })
     setPop({ ...base, loading: true })
     try {
-      const r = await quickTranslate(text)
+      let r
+      try { r = await quickTranslate(text) } catch (e) { console.warn(e); const t = await translateSelection(text, ''); r = { main: t.translation, groups: [] } }
       const v = { main: r.main, groups: text.split(' ').length <= 3 ? r.groups : [] }
       cache.current.set(key, v); setPop((p) => (p && norm(p.text) === key ? { ...p, ...v, loading: false } : p))
-    } catch { setPop((p) => (p && norm(p.text) === key ? { ...p, loading: false, error: true } : p)) }
+    } catch (e) { console.error(e); setPop((p) => (p && norm(p.text) === key ? { ...p, loading: false, error: true } : p)) }
   }
   function saveWord() {
     if (!pop?.main) return
@@ -230,7 +235,7 @@ function Book({ id }) {
           <div className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-track lg:hidden" />
           <div className="line-clamp-2 text-[14px] text-sec">{pop.text}</div>
           {pop.loading ? <div className="mt-2 flex items-center gap-2 text-[15px]"><Loader2 size={15} className="animate-spin" />перевожу…</div>
-            : pop.error ? <div className="mt-2 text-[14px] text-due">Не удалось перевести — проверь интернет</div>
+            : pop.error ? <div className="mt-2 text-[14px] text-due">Переводчик сейчас не ответил — выдели ещё раз через пару секунд</div>
             : <>
               <div className={pop.text.length > 80 ? 'mt-1 text-[16px] leading-relaxed' : 'mt-0.5 text-[21px] font-semibold leading-snug lg:text-[19px]'} style={pop.text.length > 80 ? undefined : { color: 'var(--link)' }}>{pop.main}</div>
               {pop.groups?.length > 0 && <div className="mt-2 space-y-1 border-t border-hair pt-2">{pop.groups.map((g) => (

@@ -77,7 +77,7 @@ async function readFile(path) {
 }
 
 async function writeFile(path, content, sha, message) {
-  const body = { message: message || `Уник: ${path}`, content: typeof content === 'string' ? b64encode(content) : content }
+  const body = { message: message || `Уник: ${path}`, content: typeof content === 'string' ? b64encode(content) : content.b64 }
   if (sha) body.sha = sha
   const r = await gh(`contents/${path}`, { method: 'PUT', body: JSON.stringify(body) })
   if (r.status === 409 || r.status === 422) return { conflict: true }
@@ -92,7 +92,7 @@ export async function putBinary(file, folder = 'files') {
   const path = `${folder}/${uid()}.${ext}`
   if (isDemo()) { fileCache.set(path, file); return path }
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const res = await writeFile(path, bytesToB64(bytes), null, `Уник: файл ${file.name || path}`)
+  const res = await writeFile(path, { b64: bytesToB64(bytes) }, null, `Уник: файл ${file.name || path}`)
   if (res.conflict) throw new Error('Не удалось сохранить файл')
   return path
 }
@@ -102,7 +102,13 @@ export async function getBinary(path) {
   if (isDemo()) return null
   const r = await gh(`contents/${path}`, { raw: true })
   if (!r.ok) throw new Error(`Файл недоступен (${r.status})`)
-  const blob = await r.blob()
+  let blob = await r.blob()
+  // файлы, сохранённые старой версией сайта, были закодированы дважды — чиним на лету
+  const head = await blob.slice(0, 8).text()
+  if (/^(JVBER|UEsDB|AAAA|iVBOR|\/9j\/)/.test(head)) {
+    const bin = atob((await blob.text()).replace(/\s/g, ''))
+    blob = new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: blob.type })
+  }
   fileCache.set(path, blob)
   return blob
 }

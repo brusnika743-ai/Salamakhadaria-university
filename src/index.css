@@ -18,18 +18,28 @@
   :root { --page: #FFFFFF; --group: rgba(0,0,0,0.04); }
 }
 .dark {
-  --ink: rgba(255,255,255,0.88); --sec: rgba(235,235,245,0.6); --ter: rgba(235,235,245,0.45);
-  --hair: rgba(255,255,255,0.1); --tint: rgba(255,255,255,0.07); --track: rgba(255,255,255,0.12);
-  --sel: #5F6A80; --icon: #A9B3C9; --btn: #9AA6C6; --btn-ink: #141822; --link: #B4BED8;
-  --raised: #2C2C30; --glass: rgba(44,44,48,0.72); --glass-hi: rgba(255,255,255,0.1);
-  --due: #FF8F84; --due-bg: rgba(255,90,80,0.16); --chip: rgba(255,255,255,0.08); --chip-ink: #C5CDE0;
-  --side: #25262B;
-  --page: #000000; --group: #1C1C1E;
+  /* Тёмная тема «Neo»: цвета корпуса и клавиатуры голубого MacBook Neo, мягкое свечение и стекло */
+  --ink: rgba(238,241,248,0.92); --sec: rgba(200,207,224,0.6); --ter: rgba(200,207,224,0.37);
+  --hair: rgba(169,180,208,0.10); --tint: rgba(169,180,208,0.07); --track: rgba(169,180,208,0.14);
+  --sel: #5C6784; --sel-bg: linear-gradient(90deg, rgba(169,180,208,0.22), rgba(75,86,110,0.20));
+  --icon: #A9B4D0; --btn: #B7C1D9; --btn-ink: #151A27; --link: #BAC4DC;
+  --raised: #1D2029; --glass: rgba(29,32,41,0.74); --glass-hi: rgba(255,255,255,0.06);
+  --due: #FF8F84; --due-bg: rgba(255,90,80,0.16); --chip: rgba(169,180,208,0.09); --chip-ink: #C3CBDE;
+  --side: linear-gradient(180deg, rgba(62,70,92,0.42), rgba(30,33,43,0.55));
+  --page: transparent; --group: rgba(169,180,208,0.065);
+  --backdrop: radial-gradient(900px 560px at 85% -12%, rgba(98,112,150,0.24), transparent 70%), radial-gradient(820px 560px at -8% 108%, rgba(110,122,160,0.10), transparent 70%), linear-gradient(180deg, #13151C, #0E1015);
   color-scheme: dark;
 }
 @media (min-width: 1024px) {
-  .dark { --page: #1E1E21; --group: rgba(255,255,255,0.05); }
+  .dark { --group: rgba(169,180,208,0.045); }
 }
+html.dark, html.dark body { background: var(--backdrop) !important; background-attachment: fixed !important; background-color: #0E1015 !important; }
+.dark aside.fixed { backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 0 0 0.5px rgba(169,180,208,0.12), 0 10px 40px rgba(0,0,0,0.35) !important; }
+.dark .group-box, .dark .bg-group { box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 0 0 0.5px rgba(169,180,208,0.07); }
+.dark .btn-primary, .dark .bg-btn { background: linear-gradient(135deg, #C9D1E4, #A3AECB) !important; box-shadow: 0 4px 14px rgba(120,135,175,0.18), inset 0 1px 0 rgba(255,255,255,0.45) !important; }
+.dark .bg-sel { background: var(--sel-bg) !important; box-shadow: inset 0 0 0 0.5px rgba(169,180,208,0.18); }
+.dark .sticky.top-0.z-20 { background: rgba(17,19,26,0.55) !important; backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); }
 
 @layer base {
   html, body { background: var(--page); }

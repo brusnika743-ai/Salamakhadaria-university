@@ -35,8 +35,20 @@ export async function translateMany(list, tl = 'ru') {
 }
 
 /** Перевод выделенного слова с вариантами значений */
+async function myMemory(text) {
+  const r = await fetch(`https://api.mymemory.translated.net/get?langpair=en|ru&q=${encodeURIComponent(text.slice(0, 480))}`)
+  const d = await r.json()
+  const t = d?.responseData?.translatedText
+  if (!t || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) throw new Error('нет перевода')
+  return t
+}
+
 export async function quickTranslate(text) {
-  const { main, alts } = await gt(text, 'auto', 'ru')
+  let main, alts = []
+  try { ({ main, alts } = await gt(text, 'auto', 'ru')) } catch (e) {
+    console.warn('Google Переводчик не ответил, пробую запасной', e)
+    main = await myMemory(text)
+  }
   const POS = { noun: 'сущ.', verb: 'глаг.', adjective: 'прил.', adverb: 'нареч.', preposition: 'предлог', pronoun: 'местоим.', conjunction: 'союз', phrase: 'фраза', interjection: 'межд.', abbreviation: 'сокр.', article: 'артикль', particle: 'частица' }
   const groups = alts.map((a) => ({ pos: POS[a.pos] || a.pos || '', words: a.words.slice(0, 6) })).filter((g) => g.words.length)
   return { main, groups }
