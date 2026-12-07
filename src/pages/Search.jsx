@@ -23,7 +23,7 @@ export default function Search() {
     <Page title="Поиск">
       <div className="px-4 pt-3 lg:px-0">
         <label className="flex h-11 items-center gap-2 rounded-xl bg-tint px-3 text-sec lg:h-9 lg:max-w-xl lg:rounded-lg">
-          <SearchIcon size={17} /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Где я писала про инфляцию?" className="w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-ter lg:text-[14px]" />
+          <SearchIcon size={17} /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Где я писала про инфляцию?" className="w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-ter lg:text-[15px]" />
           {q && <button onClick={() => setQ('')} aria-label="Очистить"><X size={16} /></button>}
         </label>
       </div>
@@ -34,7 +34,7 @@ export default function Search() {
       )}
       {wres.length > 0 && (
         <Section title="В словаре"><Group>{wres.map((w) => (
-          <Link key={w.id} to={`/dictionary?q=${encodeURIComponent(w.term)}`} className="row hover:bg-tint"><Languages size={16} className="text-icon" /><span className="flex-1 font-serif text-[17px] font-semibold lg:text-[15px]">{hl(w.term)}</span><span className="text-[14px] text-sec lg:text-[13px]">{w.translation}</span><Level level={w.level} /></Link>
+          <Link key={w.id} to={`/dictionary?q=${encodeURIComponent(w.term)}`} className="row hover:bg-tint"><Languages size={16} className="text-icon" /><span className="flex-1 font-serif text-[17px] font-semibold lg:text-[15px]">{hl(w.term)}</span><span className="text-[14px] text-sec lg:text-[15px]">{w.translation}</span><Level level={w.level} /></Link>
         ))}</Group></Section>
       )}
       <Section title={`${res.length} конспектов`}>
@@ -43,8 +43,8 @@ export default function Search() {
           return (
             <Link key={l.id} to={`/lectures/${l.id}`} className="row items-start hover:bg-tint">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: c + '22', color: c }}><FileText size={15} /></span>
-              <span className="min-w-0 flex-1"><span className="flex justify-between gap-3"><span className="truncate text-[17px] font-medium lg:text-[13px]">{hl(l.title || 'Без названия')}</span><span className="shrink-0 text-[12px] text-ter">{s?.name}</span></span>
-                <span className="line-clamp-2 block text-[14px] text-sec lg:text-[12px]">{hl(snip(text))}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex justify-between gap-3"><span className="truncate text-[17px] font-medium lg:text-[15px]">{hl(l.title || 'Без названия')}</span><span className="shrink-0 text-[12px] lg:text-[13px] text-ter">{s?.name}</span></span>
+                <span className="line-clamp-2 block text-[14px] text-sec lg:text-[13px]">{hl(snip(text))}</span></span>
             </Link>
           )
         })}</Group>

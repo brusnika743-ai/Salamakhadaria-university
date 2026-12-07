@@ -69,8 +69,8 @@ export default function Upload() {
         <Section>
           <button onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files) }}
             className="flex w-full flex-col items-center gap-2 rounded-[26px] border-2 border-dashed border-hair bg-group px-6 py-12 text-center lg:rounded-[12px]">
-            <ImagePlus size={28} className="text-icon" /><span className="text-[17px] lg:text-[14px]">Выбери или перетащи фотографии</span>
-            <span className="text-[13px] text-sec">Можно несколько страниц — ИИ соберёт их в один конспект</span>
+            <ImagePlus size={28} className="text-icon" /><span className="text-[17px] lg:text-[15px]">Выбери или перетащи фотографии</span>
+            <span className="text-[13px] lg:text-[14px] text-sec">Можно несколько страниц — ИИ соберёт их в один конспект</span>
           </button>
           <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
           {files.length > 0 && (<>
@@ -85,7 +85,7 @@ export default function Upload() {
               <button className="btn-plain !h-10" onClick={() => setFiles([])} disabled={step === 'busy'}>Очистить</button>
             </div>
           </>)}
-          {err && <p className="mt-3 text-[13px] text-due">{err}</p>}
+          {err && <p className="mt-3 text-[13px] lg:text-[14px] text-due">{err}</p>}
         </Section>
       ) : (
         <Section>
@@ -97,10 +97,10 @@ export default function Upload() {
               <Field label="Название"><input className="input" value={f.title} onChange={set('title')} /></Field>
             </div>
             <div className="flex flex-wrap items-center gap-2"><Tags tags={f.tags} onRemove={(t) => setF((p) => ({ ...p, tags: p.tags.filter((x) => x !== t) }))} />
-              <input value={tag} onChange={(e) => setTag(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const v = tag.trim().replace(/^#/, ''); if (v) setF((p) => ({ ...p, tags: [...p.tags, v] })); setTag('') } }} placeholder="+ тег" className="bg-transparent text-[13px] outline-none" /></div>
+              <input value={tag} onChange={(e) => setTag(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const v = tag.trim().replace(/^#/, ''); if (v) setF((p) => ({ ...p, tags: [...p.tags, v] })); setTag('') } }} placeholder="+ тег" className="bg-transparent text-[13px] lg:text-[14px] outline-none" /></div>
             {res?.summary && <Group className="p-4 text-[14px]"><span className="label block">Кратко</span>{res.summary}</Group>}
             <div className="rounded-[14px] bg-raised px-4" style={{ boxShadow: '0 0 0 0.5px var(--hair)' }}><Editor value={f.content} onChange={set('content')} /></div>
-            {err && <p className="text-[13px] text-due">{err}</p>}
+            {err && <p className="text-[13px] lg:text-[14px] text-due">{err}</p>}
             <div className="flex gap-2"><button className="btn-primary !h-10" onClick={save}>Сохранить конспект</button><button className="btn-plain !h-10" onClick={() => setStep('upload')}>Назад</button></div>
           </div>
         </Section>

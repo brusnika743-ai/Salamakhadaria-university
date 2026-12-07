@@ -34,13 +34,13 @@ export default function ImportDialog() {
     setBusy(false)
   }
 
-  const row = 'row w-full text-left text-[15px] lg:text-[13px] hover:bg-tint disabled:opacity-50'
+  const row = 'row w-full text-left text-[15px] lg:text-[15px] hover:bg-tint disabled:opacity-50'
   return (
     <Modal open={importOpen} onClose={() => { setImportOpen(false); setMsg(null) }} title="Импорт и экспорт">
       <Group className="!bg-tint lg:!bg-tint">
-        <button className={row} onClick={doExport} disabled={busy}><Download size={17} className="text-icon" /><span className="flex-1">Скачать резервную копию<span className="block text-[12px] text-sec">Все конспекты, задания и слова одним файлом</span></span></button>
-        <button className={row} onClick={() => fileRef.current?.click()} disabled={busy}><Upload size={17} className="text-icon" /><span className="flex-1">Импортировать файл<span className="block text-[12px] text-sec">Копия Уника, выгрузка Атриума/Base44 или Lexicon</span></span></button>
-        {b44 > 0 && <button className={row} onClick={doMigrate} disabled={busy}><Paperclip size={17} className="text-icon" /><span className="flex-1">Перенести вложения из Base44 ({b44})<span className="block text-[12px] text-sec">Фото, документы и видео из старых конспектов — к тебе</span></span></button>}
+        <button className={row} onClick={doExport} disabled={busy}><Download size={17} className="text-icon" /><span className="flex-1">Скачать резервную копию<span className="block text-[12px] lg:text-[13px] text-sec">Все конспекты, задания и слова одним файлом</span></span></button>
+        <button className={row} onClick={() => fileRef.current?.click()} disabled={busy}><Upload size={17} className="text-icon" /><span className="flex-1">Импортировать файл<span className="block text-[12px] lg:text-[13px] text-sec">Копия Уника, выгрузка Атриума/Base44 или Lexicon</span></span></button>
+        {b44 > 0 && <button className={row} onClick={doMigrate} disabled={busy}><Paperclip size={17} className="text-icon" /><span className="flex-1">Перенести вложения из Base44 ({b44})<span className="block text-[12px] lg:text-[13px] text-sec">Фото, документы и видео из старых конспектов — к тебе</span></span></button>}
       </Group>
       <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => doImport(e.target.files?.[0])} />
       {msg && <p className={`mt-3 text-[13px] ${msg.ok ? 'text-sec' : 'text-due'}`}>{msg.text}</p>}

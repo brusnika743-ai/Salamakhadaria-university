@@ -18,7 +18,7 @@ export default function Courses() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sel text-[17px] font-semibold text-white">{c}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[17px] font-medium lg:text-[15px]">{c} курс</span>
-                  <span className="text-[13px] text-sec">{subs.length ? `${subs.length} ${plural(subs.length, 'предмет', 'предмета', 'предметов')} · ${n} ${plural(n, 'конспект', 'конспекта', 'конспектов')}` : 'пока пусто'}</span>
+                  <span className="text-[13px] lg:text-[14px] text-sec">{subs.length ? `${subs.length} ${plural(subs.length, 'предмет', 'предмета', 'предметов')} · ${n} ${plural(n, 'конспект', 'конспекта', 'конспектов')}` : 'пока пусто'}</span>
                 </span>
                 <span className="hidden gap-1.5 sm:flex">{subs.slice(0, 8).map((s) => <Dot key={s.id} color={subjectColor(s)} />)}</span>
                 <ChevronRight size={18} className="text-ter" />

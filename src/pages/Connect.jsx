@@ -31,16 +31,16 @@ export default function Connect({ onDone }) {
         <form onSubmit={submit} className="space-y-3 rounded-[26px] bg-group p-5 lg:rounded-[14px] lg:bg-tint">
           <label className="block space-y-1.5">
             <span className="label">Ключ GitHub</span>
-            <input className="input font-mono text-[13px]" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" required autoComplete="current-password" />
+            <input className="input font-mono text-[13px] lg:text-[14px]" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" required autoComplete="current-password" />
           </label>
           <label className="block space-y-1.5">
             <span className="label">Репозиторий с данными</span>
-            <input className="input font-mono text-[13px]" value={repo} onChange={(e) => setRepo(e.target.value)} required />
+            <input className="input font-mono text-[13px] lg:text-[14px]" value={repo} onChange={(e) => setRepo(e.target.value)} required />
           </label>
-          {err && <p className="text-[13px] text-due">{err}</p>}
+          {err && <p className="text-[13px] lg:text-[14px] text-due">{err}</p>}
           <button className="btn-primary h-10 w-full text-[15px]" disabled={busy}><KeyRound size={16} />{busy ? 'Проверяю…' : 'Войти'}</button>
         </form>
-        <div className="mt-4 space-y-2 px-2 text-center text-[13px] text-sec">
+        <div className="mt-4 space-y-2 px-2 text-center text-[13px] lg:text-[14px] text-sec">
           <p>Вход нужен один раз на каждом устройстве. Данные хранятся в приватном репозитории — их видишь только ты.</p>
           <a className="btn-text justify-center" href={TOKEN_URL} target="_blank" rel="noreferrer">Создать ключ на GitHub <ExternalLink size={12} /></a>
           <div><button className="btn-text" onClick={demo}>Посмотреть без входа</button></div>

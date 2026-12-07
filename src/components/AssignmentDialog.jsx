@@ -47,12 +47,12 @@ export default function AssignmentDialog() {
             </Field>
             <div className="space-y-1.5"><span className="label">Приоритет</span>
               <div className="grid grid-cols-3 rounded-lg bg-tint p-0.5">
-                {[1, 2, 3].map((p) => <button key={p} onClick={() => set('priority')(p)} className={cn('rounded-md py-1.5 text-[12px]', Number(f.priority) === p ? 'bg-raised font-medium shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-sec')}>{PRIORITY[p]}</button>)}
+                {[1, 2, 3].map((p) => <button key={p} onClick={() => set('priority')(p)} className={cn('rounded-md py-1.5 text-[12px] lg:text-[13px]', Number(f.priority) === p ? 'bg-raised font-medium shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-sec')}>{PRIORITY[p]}</button>)}
               </div>
             </div>
           </div>
           <div className="space-y-1.5"><span className="label">Заметки</span><Editor compact value={f.notes} onChange={set('notes')} placeholder="Требования преподавателя, план, материалы…" /></div>
-          {err && <p className="text-[13px] text-due">{err}</p>}
+          {err && <p className="text-[13px] lg:text-[14px] text-due">{err}</p>}
           <div className="flex items-center justify-between gap-2 pt-1">
             <div>{editing && <button className="btn-text !text-due" onClick={remove}><Trash2 size={14} />Удалить</button>}</div>
             <div className="flex gap-2">

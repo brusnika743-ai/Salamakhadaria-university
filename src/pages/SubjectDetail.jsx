@@ -16,11 +16,11 @@ export function AssignmentRow({ a, showSubject, subjectById, setAssignDialog }) 
         {a.completed ? <CheckCircle2 size={22} className="text-sel" /> : <Circle size={22} strokeWidth={1.5} />}
       </button>
       <button className="min-w-0 flex-1 text-left" onClick={() => setAssignDialog({ assignment: a })}>
-        <span className={cn('block truncate text-[17px] lg:text-[13px] lg:font-medium', a.completed && 'line-through')}>{a.title}</span>
-        <span className="text-[13px] text-sec lg:text-[12px]">{ASSIGN_TYPES[a.type] || 'Задание'}{showSubject && subjectById[a.subject_id] ? ` · ${subjectById[a.subject_id].name}` : ''}</span>
+        <span className={cn('block truncate text-[17px] lg:text-[15px] lg:font-medium', a.completed && 'line-through')}>{a.title}</span>
+        <span className="text-[13px] text-sec lg:text-[13px]">{ASSIGN_TYPES[a.type] || 'Задание'}{showSubject && subjectById[a.subject_id] ? ` · ${subjectById[a.subject_id].name}` : ''}</span>
       </button>
-      {a.priority === 3 && !a.completed && <span className="rounded-md bg-duebg px-2 py-0.5 text-[11px] font-semibold text-due">высокий</span>}
-      {a.due_date && <span className="w-14 text-right text-[13px] text-sec lg:text-[12px]">{fmtDate(a.due_date)}</span>}
+      {a.priority === 3 && !a.completed && <span className="rounded-md bg-duebg px-2 py-0.5 text-[11px] lg:text-[12px] font-semibold text-due">высокий</span>}
+      {a.due_date && <span className="w-14 text-right text-[13px] text-sec lg:text-[13px]">{fmtDate(a.due_date)}</span>}
     </div>
   )
 }
@@ -65,7 +65,7 @@ export default function SubjectDetail() {
           <button className="text-link" onClick={() => newLecture(nav, id, m?.id || null)}>+ Лекция</button>
           {m && <button aria-label="Действия с модулем" className="text-sec" onClick={() => setMenu(menu === m.id ? null : m.id)}><MoreHorizontal size={18} /></button>}
           {m && menu === m.id && (
-            <span className="absolute right-0 top-7 z-30 w-60 overflow-hidden rounded-[12px] bg-raised p-1 text-[13px]" style={{ boxShadow: '0 0 0 0.5px var(--hair), 0 10px 30px rgba(0,0,0,0.18)' }}>
+            <span className="absolute right-0 top-7 z-30 w-60 overflow-hidden rounded-[12px] bg-raised p-1 text-[13px] lg:text-[14px]" style={{ boxShadow: '0 0 0 0.5px var(--hair), 0 10px 30px rgba(0,0,0,0.18)' }}>
               {[[Pencil, 'Переименовать', () => { const n = prompt('Название модуля', m.name); setMenu(null); if (n?.trim()) db.Module.update(m.id, { name: n.trim() }) }],
                 [m.pinned ? PinOff : Pin, m.pinned ? 'Открепить' : 'Закрепить', () => { setMenu(null); db.Module.update(m.id, { pinned: !m.pinned }) }],
                 [Download, 'Скачать модуль в PDF', () => { setMenu(null); exportPdf(`${subject.name} — ${m.name}`, list) }],
@@ -84,12 +84,12 @@ export default function SubjectDetail() {
             <Link key={l.id} to={`/lectures/${l.id}`} draggable onDragStart={(e) => e.dataTransfer.setData('lecture', l.id)} className="row items-start hover:bg-tint">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: c + '22', color: c }}><FileText size={15} /></span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2"><span className="truncate text-[17px] lg:text-[13px] lg:font-medium">{l.title || 'Без названия'}</span>{l.status === 'completed' && <CheckCircle2 size={14} className="shrink-0 text-sel" />}</span>
-                <span className="block truncate text-[13px] text-sec lg:text-[12px]">{stripHtml(l.content).slice(0, 110) || 'пустой конспект'}</span>
+                <span className="flex items-center gap-2"><span className="truncate text-[17px] lg:text-[15px] lg:font-medium">{l.title || 'Без названия'}</span>{l.status === 'completed' && <CheckCircle2 size={14} className="shrink-0 text-sel" />}</span>
+                <span className="block truncate text-[13px] text-sec lg:text-[13px]">{stripHtml(l.content).slice(0, 140) || 'пустой конспект'}</span>
                 {l.tags?.length > 0 && <span className="mt-1 block"><Tags tags={l.tags} /></span>}
               </span>
             </Link>
-          )) : <div className="row text-[15px] text-sec lg:text-[13px]">{m ? 'Перетащи сюда лекцию или нажми «+ Лекция»' : 'Пусто'}</div>}
+          )) : <div className="row text-[15px] text-sec lg:text-[15px]">{m ? 'Перетащи сюда лекцию или нажми «+ Лекция»' : 'Пусто'}</div>}
         </Group>
       </div>
     </Section>
@@ -102,7 +102,7 @@ export default function SubjectDetail() {
         <SubjectGlyph subject={subject} size={56} />
         <div className="min-w-0">
           <h1 className="truncate text-[30px] font-bold leading-tight lg:text-[28px]">{subject.name}</h1>
-          <div className="text-[14px] text-sec lg:text-[13px]">{subject.course || 1} курс{subject.semester ? ` · ${subject.semester}` : ''} · {lectures.length} лекций · {done} завершено{subject.description ? ` · ${subject.description}` : ''}</div>
+          <div className="text-[14px] text-sec lg:text-[15px]">{subject.course || 1} курс{subject.semester ? ` · ${subject.semester}` : ''} · {lectures.length} лекций · {done} завершено{subject.description ? ` · ${subject.description}` : ''}</div>
         </div>
       </div>
 
@@ -110,8 +110,10 @@ export default function SubjectDetail() {
         {assignments.length ? <Group>{assignments.map((a) => <AssignmentRow key={a.id} a={a} subjectById={subjectById} setAssignDialog={setAssignDialog} />)}</Group> : <Empty>Заданий нет</Empty>}
       </Section>
 
-      {modules.map((m) => block(m.id, m.name, lectures.filter((l) => l.module_id === m.id), m))}
-      {(loose.length > 0 || !modules.length) && block('none', 'Без модуля', loose, null)}
+      <div className="xl:grid xl:grid-cols-2 xl:gap-x-6">
+        {modules.map((m) => block(m.id, m.name, lectures.filter((l) => l.module_id === m.id), m))}
+        {(loose.length > 0 || !modules.length) && block('none', 'Без модуля', loose, null)}
+      </div>
 
       <Section>
         <div className="flex gap-2">

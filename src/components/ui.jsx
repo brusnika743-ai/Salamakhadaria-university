@@ -55,7 +55,7 @@ export function Page({ title, eyebrow, back, actions = [], children, hideTitle, 
       <div className={cn('safe-bottom', contentClass ?? 'px-0 lg:px-8')}>
         {!hideTitle && (
           <div className="px-4 pb-1 pt-1 lg:px-0 lg:pt-3">
-            {eyebrow && <div className="text-[15px] text-sec lg:text-[13px] lg:font-medium">{eyebrow}</div>}
+            {eyebrow && <div className="text-[15px] text-sec lg:text-[15px] lg:font-medium">{eyebrow}</div>}
             <h1 className="text-[34px] font-bold leading-tight lg:text-[28px]">{title}</h1>
           </div>
         )}
@@ -70,7 +70,7 @@ export function Section({ title, right, children, className }) {
     <section className={cn('mt-4 lg:mt-6', className)}>
       {(title || right) && (
         <div className="flex items-baseline justify-between pr-4 lg:pr-0.5">
-          <h2 className="sec-title">{title}</h2>{right && <div className="text-[13px]">{right}</div>}
+          <h2 className="sec-title">{title}</h2>{right && <div className="text-[13px] lg:text-[14px]">{right}</div>}
         </div>
       )}
       <div className="px-4 lg:px-0">{children}</div>
@@ -149,7 +149,7 @@ export function Segmented({ value, onChange, options }) {
   return (
     <div className="grid rounded-lg bg-tint p-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
       {options.map(([v, l]) => (
-        <button key={v} onClick={() => onChange(v)} className={cn('rounded-md px-3 py-1 text-[12px] transition', value === v ? 'bg-raised font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-sec')}>{l}</button>
+        <button key={v} onClick={() => onChange(v)} className={cn('rounded-md px-3 py-1 text-[12px] lg:text-[13px] transition', value === v ? 'bg-raised font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-sec')}>{l}</button>
       ))}
     </div>
   )
@@ -157,7 +157,7 @@ export function Segmented({ value, onChange, options }) {
 
 export function Empty({ children, action }) {
   return (
-    <div className="mx-4 flex flex-col items-center gap-3 rounded-[26px] bg-group px-6 py-10 text-center text-[15px] text-sec lg:mx-0 lg:rounded-[10px] lg:text-[13px]">
+    <div className="mx-4 flex flex-col items-center gap-3 rounded-[26px] bg-group px-6 py-10 text-center text-[15px] text-sec lg:mx-0 lg:rounded-[10px] lg:text-[15px]">
       <div>{children}</div>{action}
     </div>
   )

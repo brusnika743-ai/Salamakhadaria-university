@@ -24,11 +24,11 @@ export default function SettingsDialog() {
           <Segmented value={theme} onChange={setTheme} options={[['auto', 'Как в системе'], ['light', 'Светлое'], ['dark', 'Тёмное']]} />
         </div>
         <Field label="Ключ Gemini (для ИИ: фото, перевод, словарь)">
-          <input className="input font-mono text-[13px]" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza…" autoComplete="off" />
+          <input className="input font-mono text-[13px] lg:text-[14px]" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza…" autoComplete="off" />
         </Field>
-        <p className="-mt-2 text-[12px] text-sec">Бесплатно на aistudio.google.com → Get API key. Ключ хранится в твоём приватном репозитории и подхватится на всех устройствах.</p>
-        <Field label="Модель"><input className="input font-mono text-[13px]" value={model} onChange={(e) => setModel(e.target.value)} /></Field>
-        <div className="rounded-[10px] bg-tint px-3 py-2.5 text-[12px] text-sec">
+        <p className="-mt-2 text-[12px] lg:text-[13px] text-sec">Бесплатно на aistudio.google.com → Get API key. Ключ хранится в твоём приватном репозитории и подхватится на всех устройствах.</p>
+        <Field label="Модель"><input className="input font-mono text-[13px] lg:text-[14px]" value={model} onChange={(e) => setModel(e.target.value)} /></Field>
+        <div className="rounded-[10px] bg-tint px-3 py-2.5 text-[12px] lg:text-[13px] text-sec">
           {isDemo() ? 'Демо-режим: данные только в этом браузере.' : <>Данные: <span className="font-medium text-ink">{cfg?.repo}</span> (приватный репозиторий)</>}
         </div>
         <div className="flex items-center justify-between pt-1">

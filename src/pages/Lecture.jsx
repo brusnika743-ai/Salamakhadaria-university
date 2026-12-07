@@ -31,10 +31,10 @@ export default function Lecture() {
   function addTag() { const v = tag.trim().replace(/^#/, ''); if (v && !(l.tags || []).includes(v)) change({ tags: [...(l.tags || []), v] }, true); setTag('') }
   function remove() { if (!confirm('Удалить конспект?')) return; clearTimeout(timer.current); pending.current = {}; db.Lecture.delete(id); nav(subject ? `/subjects/${subject.id}` : '/notes') }
 
-  const pill = 'relative inline-flex h-7 items-center gap-1.5 rounded-full bg-tint px-3 text-[13px] lg:rounded-[7px] lg:bg-raised lg:shadow-[0_0.5px_1px_rgba(0,0,0,0.12),0_0_0_0.5px_var(--hair)]'
+  const pill = 'relative inline-flex h-7 items-center gap-1.5 rounded-full bg-tint px-3 text-[13px] lg:text-[14px] lg:rounded-[7px] lg:bg-raised lg:shadow-[0_0.5px_1px_rgba(0,0,0,0.12),0_0_0_0.5px_var(--hair)]'
   return (
     <Page hideTitle back={{ to: subject ? `/subjects/${subject.id}` : '/notes', label: subject?.name || 'Конспекты' }}
-      toolbarTitle={<span className="flex items-center gap-3">{module && <span className="font-normal text-ter">{module.name}&nbsp;/</span>}<span>{l.title}</span><span className="text-[12px] font-normal text-ter">{status === 'saving' ? 'Сохраняю…' : 'Сохранено'}</span></span>}
+      toolbarTitle={<span className="flex items-center gap-3">{module && <span className="font-normal text-ter">{module.name}&nbsp;/</span>}<span>{l.title}</span><span className="text-[12px] lg:text-[13px] font-normal text-ter">{status === 'saving' ? 'Сохраняю…' : 'Сохранено'}</span></span>}
       actions={[{ icon: BookOpen, label: 'Режим чтения', onClick: () => { flush(); setReading(true) } }, { icon: Download, label: 'Скачать PDF', onClick: () => exportPdf(l.title, [l]) }, { icon: Trash2, label: 'Удалить', danger: true, onClick: remove }]}
       contentClass="px-5 lg:px-8">
       <div className="mx-auto max-w-[680px] pt-2 lg:pt-6">
@@ -49,12 +49,12 @@ export default function Lecture() {
             </select>
           </label>
           <label className={pill}><Calendar size={13} className="text-sec" />
-            <input type="date" aria-label="Дата" className="bg-transparent text-[13px] outline-none" value={l.due_date || ''} onChange={(e) => change({ due_date: e.target.value || null }, true)} />
+            <input type="date" aria-label="Дата" className="bg-transparent text-[13px] lg:text-[14px] outline-none" value={l.due_date || ''} onChange={(e) => change({ due_date: e.target.value || null }, true)} />
           </label>
           <span className={pill}>Завершено<Toggle on={l.status === 'completed'} label="Завершено" onChange={(v) => change({ status: v ? 'completed' : 'draft' }, true)} /></span>
           <span className="w-1" />
           <Tags tags={l.tags} onRemove={(t) => change({ tags: l.tags.filter((x) => x !== t) }, true)} />
-          <input value={tag} onChange={(e) => setTag(e.target.value)} onBlur={addTag} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag() } }} placeholder="добавить тег…" className="min-w-[7rem] bg-transparent text-[13px] outline-none placeholder:text-ter" />
+          <input value={tag} onChange={(e) => setTag(e.target.value)} onBlur={addTag} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag() } }} placeholder="добавить тег…" className="min-w-[7rem] bg-transparent text-[13px] lg:text-[14px] outline-none placeholder:text-ter" />
         </div>
         <div className="mt-4 border-t border-hair">
           <Editor value={l.content} onChange={(html) => change({ content: html })} placeholder="Ключевые мысли лекции, цитаты, #хештеги…" />
@@ -65,7 +65,7 @@ export default function Lecture() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-page">
           <div className="sticky top-0 flex justify-end p-4 pt-[calc(16px+env(safe-area-inset-top))]"><button className="btn-plain" onClick={() => setReading(false)}><X size={15} />Закрыть</button></div>
           <article className="mx-auto max-w-[680px] px-6 pb-24">
-            <div className="text-[13px] text-sec">{subject?.name}{module ? ` · ${module.name}` : ''}</div>
+            <div className="text-[13px] lg:text-[14px] text-sec">{subject?.name}{module ? ` · ${module.name}` : ''}</div>
             <h1 className="mt-1 font-serif text-[36px] font-semibold leading-tight">{l.title}</h1>
             <div className="mt-3"><Tags tags={l.tags} /></div>
             <div className="prose-note mt-6 text-[18px]" dangerouslySetInnerHTML={{ __html: l.content || '' }} />

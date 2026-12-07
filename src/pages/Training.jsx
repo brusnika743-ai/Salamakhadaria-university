@@ -40,7 +40,7 @@ export default function Training() {
 
   const name = folder === 'all' ? 'Все слова' : folders.find((f) => f.id === folder)?.name || 'Папка'
   const picker = (
-    <label className="glass relative flex h-11 items-center gap-1.5 rounded-full px-4 text-[15px] lg:h-8 lg:text-[13px]">{name}<ChevronsUpDown size={13} className="text-sec" />
+    <label className="glass relative flex h-11 items-center gap-1.5 rounded-full px-4 text-[15px] lg:h-8 lg:text-[15px]">{name}<ChevronsUpDown size={13} className="text-sec" />
       <select aria-label="Папка" className="absolute inset-0 opacity-0" value={folder} onChange={(e) => setParams({ folder: e.target.value })}>
         <option value="all">Все слова</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
       </select></label>
@@ -57,7 +57,7 @@ export default function Training() {
             <button className="btn-primary mt-6 !h-11 px-6 text-[15px]" onClick={restart}><RotateCcw size={16} />Ещё раз</button>
           </div>
         ) : w && (<>
-          <div className="flex w-full items-center gap-3"><span className="h-1 flex-1 rounded-full bg-track"><span className="block h-1 rounded-full bg-sel transition-all" style={{ width: `${(done / deck.length) * 100}%` }} /></span><span className="text-[12px] tabular-nums text-sec">{done + 1} из {deck.length}</span></div>
+          <div className="flex w-full items-center gap-3"><span className="h-1 flex-1 rounded-full bg-track"><span className="block h-1 rounded-full bg-sel transition-all" style={{ width: `${(done / deck.length) * 100}%` }} /></span><span className="text-[12px] lg:text-[13px] tabular-nums text-sec">{done + 1} из {deck.length}</span></div>
           <div className="relative w-full" style={{ height: 340 }}>
             <div className="absolute inset-x-6 bottom-[-14px] top-4 rounded-[24px] bg-raised opacity-50" style={{ boxShadow: '0 0 0 0.5px var(--hair)' }} />
             <div className="absolute inset-x-3 bottom-[-7px] top-2 rounded-[24px] bg-raised opacity-80" style={{ boxShadow: '0 0 0 0.5px var(--hair)' }} />
@@ -65,20 +65,20 @@ export default function Training() {
               {!flip ? (<>
                 <Level level={w.level} />
                 <span className="font-serif text-[40px] font-semibold leading-tight lg:text-[46px]">{w.term}</span>
-                <span className="text-[13px] text-ter">Нажми или пробел — показать перевод</span>
+                <span className="text-[13px] lg:text-[14px] text-ter">Нажми или пробел — показать перевод</span>
               </>) : (<>
                 <span className="text-[28px] font-semibold leading-tight">{w.translation}</span>
                 {w.explanation_en && <span className="max-w-md font-serif text-[15px] italic text-sec">{w.explanation_en}</span>}
-                {w.examples?.[0] && <span className="max-w-md text-[13px] text-ter">«{w.examples[0]}»</span>}
+                {w.examples?.[0] && <span className="max-w-md text-[13px] lg:text-[14px] text-ter">«{w.examples[0]}»</span>}
               </>)}
             </button>
             <button aria-label="Произнести" onClick={() => speak(w.term)} className="absolute right-4 top-4 rounded-full p-2 text-ter hover:text-ink"><Volume2 size={18} /></button>
           </div>
           <div className="mt-3 flex w-full gap-3 lg:w-auto">
-            <button className="btn-plain !h-12 flex-1 text-[16px] lg:!h-10 lg:w-44 lg:flex-none lg:text-[14px]" onClick={() => answer(false)}>Повторить <span className="hidden text-ter lg:inline">←</span></button>
-            <button className="btn-primary !h-12 flex-1 text-[16px] lg:!h-10 lg:w-44 lg:flex-none lg:text-[14px]" onClick={() => answer(true)}>Знаю <span className="hidden opacity-60 lg:inline">→</span></button>
+            <button className="btn-plain !h-12 flex-1 text-[16px] lg:!h-10 lg:w-44 lg:flex-none lg:text-[15px]" onClick={() => answer(false)}>Повторить <span className="hidden text-ter lg:inline">←</span></button>
+            <button className="btn-primary !h-12 flex-1 text-[16px] lg:!h-10 lg:w-44 lg:flex-none lg:text-[15px]" onClick={() => answer(true)}>Знаю <span className="hidden opacity-60 lg:inline">→</span></button>
           </div>
-          <div className="hidden text-[12px] text-ter lg:block">Карточки идут в случайном порядке · «Повторить» вернёт слово в конец</div>
+          <div className="hidden text-[12px] lg:text-[13px] text-ter lg:block">Карточки идут в случайном порядке · «Повторить» вернёт слово в конец</div>
         </>)}
       </div>
     </Page>

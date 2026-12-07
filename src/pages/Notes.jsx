@@ -29,9 +29,9 @@ export default function Notes() {
                 <Link key={l.id} to={`/lectures/${l.id}`} className="row items-start !py-3 hover:bg-tint">
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg lg:h-7 lg:w-7" style={{ background: c + '22', color: c }}><FileText size={16} /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-3"><span className="truncate text-[17px] font-medium lg:text-[14px]">{l.title || 'Без названия'}</span><span className="shrink-0 text-[12px] text-ter">{relDate(l.updated_date)}</span></span>
-                    <span className="block text-[13px] text-sec lg:text-[12px]">{s?.name}</span>
-                    <span className="mt-0.5 line-clamp-2 block text-[14px] text-sec lg:text-[13px]">{stripHtml(l.content).slice(0, 200)}</span>
+                    <span className="flex items-baseline justify-between gap-3"><span className="truncate text-[17px] font-medium lg:text-[15px]">{l.title || 'Без названия'}</span><span className="shrink-0 text-[12px] lg:text-[13px] text-ter">{relDate(l.updated_date)}</span></span>
+                    <span className="block text-[13px] text-sec lg:text-[13px]">{s?.name}</span>
+                    <span className="mt-0.5 line-clamp-2 block text-[14px] text-sec lg:text-[15px]">{stripHtml(l.content).slice(0, 200)}</span>
                     {l.tags?.length > 0 && <span className="mt-1.5 block"><Tags tags={l.tags} /></span>}
                   </span>
                 </Link>
