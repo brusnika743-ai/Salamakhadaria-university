@@ -12,6 +12,9 @@ export function StoreProvider({ children }) {
   const [assignDialog, setAssignDialog] = useState(null)
   const [importOpen, setImportOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [dictFolder, setDictFolderRaw] = useState(saved('unik:folder', 'all'))
+  const setDictFolder = (v) => { setDictFolderRaw(v); try { localStorage.setItem('unik:folder', v) } catch { /* ignore */ } }
+  const [folderForm, setFolderForm] = useState(null)
 
   useEffect(() => subscribe(() => setTick((t) => t + 1)), [])
   useEffect(() => onStatus(setStatus), [])
@@ -48,7 +51,7 @@ export function StoreProvider({ children }) {
     }
   }, [tick, space]) // eslint-disable-line
 
-  const value = { ...view, tick, status, space, setSpace, theme, setTheme, assignDialog, setAssignDialog, importOpen, setImportOpen, settingsOpen, setSettingsOpen }
+  const value = { ...view, tick, status, space, setSpace, theme, setTheme, assignDialog, setAssignDialog, importOpen, setImportOpen, settingsOpen, setSettingsOpen, dictFolder, setDictFolder, folderForm, setFolderForm }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

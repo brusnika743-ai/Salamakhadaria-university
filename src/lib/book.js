@@ -1,5 +1,6 @@
 // Чтение PDF/TXT для «Подстрочника» и перевод страниц через ИИ.
-import { invokeLLM } from './ai'
+import { invokeLLM, hasAI } from './ai'
+import { translateMany, translateWithNote } from './free'
 
 export async function parseBook(blobOrFile, name = '') {
   const buf = await blobOrFile.arrayBuffer()
@@ -55,7 +56,8 @@ const PAGE_SCHEMA = {
   required: ['sentences', 'terms'],
 }
 
-export function translatePage(sentences) {
+export async function translatePage(sentences) {
+  if (!hasAI()) { const ru = await translateMany(sentences); return { sentences: ru.map((t, i) => ({ i, ru: t })), terms: [] } }
   const frags = sentences.map((en, i) => ({ i, en }))
   return invokeLLM({
     schema: PAGE_SCHEMA,
@@ -70,7 +72,8 @@ ${JSON.stringify(frags)}
   })
 }
 
-export function translateSelection(text, context) {
+export async function translateSelection(text, context) {
+  if (!hasAI()) return translateWithNote(text)
   return invokeLLM({
     schema: { type: 'object', properties: { translation: { type: 'string' }, note: { type: 'string' } }, required: ['translation'] },
     prompt: `Ты переводчик (английский → русский).

@@ -10,6 +10,9 @@ import { Segmented } from './ui'
 import AssignmentDialog from './AssignmentDialog'
 import ImportDialog from './ImportDialog'
 import SettingsDialog from './SettingsDialog'
+import { FolderForm } from '../pages/Dictionary'
+import { COLORS } from '../lib/utils'
+import { Folder, FolderPlus, Layers2 } from 'lucide-react'
 
 const LIB = [
   { to: '/', icon: House, label: 'Главная', end: true },
@@ -40,7 +43,16 @@ function SyncBadge() {
 }
 
 function Sidebar() {
-  const { space, setSpace, assignments, setImportOpen, setSettingsOpen } = useStore()
+  const { space, setSpace, assignments, setImportOpen, setSettingsOpen, words, folders, dictFolder, setDictFolder, setFolderForm } = useStore()
+  const nav = useNavigate()
+  const loc = useLocation()
+  const inDict = loc.pathname.startsWith('/dictionary')
+  const sub = (id, name, color, n, f) => (
+    <button key={id} onClick={() => { setDictFolder(id); if (!inDict) nav('/dictionary') }} onDoubleClick={() => f && setFolderForm({ folder: f })}
+      className={cn('flex h-[28px] w-full items-center justify-between rounded-[7px] pl-8 pr-2.5 text-[13px]', inDict && dictFolder === id ? 'bg-black/[0.07] font-medium dark:bg-white/10' : 'text-sec hover:bg-tint')}>
+      <span className="flex min-w-0 items-center gap-2"><Folder size={14} style={{ color }} /><span className="truncate">{name}</span></span><span className="text-[12px] text-ter">{n}</span>
+    </button>
+  )
   const open = assignments.filter((a) => !a.completed).length
   const item = ({ to, icon: Icon, label, end, count }) => (
     <NavLink key={to} to={to} end={end}
@@ -64,6 +76,12 @@ function Sidebar() {
         {LIB.map(item)}
         <div className="px-2.5 pb-1 pt-3 text-[12px] font-semibold text-ter">Инструменты</div>
         {TOOLS.map(item)}
+        <div className="mt-0.5 flex flex-col gap-px">
+          {sub('all', 'Все слова', 'var(--icon)', words.length)}
+          {folders.map((f) => sub(f.id, f.name, COLORS[f.color] || COLORS.indigo, words.filter((w) => w.folder_id === f.id).length, f))}
+          <button onClick={() => setFolderForm({})} className="flex h-[28px] items-center gap-2 rounded-[7px] pl-8 text-[13px] text-ter hover:bg-tint"><FolderPlus size={14} />Новая папка</button>
+          <NavLink to="/dictionary/train" className={({ isActive }) => cn('flex h-[28px] items-center gap-2 rounded-[7px] pl-8 text-[13px]', isActive ? 'bg-black/[0.07] font-medium dark:bg-white/10' : 'text-sec hover:bg-tint')}><Layers2 size={14} className="text-icon" />Тренировка</NavLink>
+        </div>
       </nav>
       <div className="mt-auto flex flex-col gap-1">
         <button onClick={() => setImportOpen(true)} className="flex h-[30px] items-center gap-2.5 rounded-[8px] px-2.5 text-[12px] lg:text-[13px] text-sec hover:bg-tint"><Upload size={15} />Импорт и экспорт</button>
@@ -75,6 +93,11 @@ function Sidebar() {
       </div>
     </aside>
   )
+}
+
+function FolderFormHost() {
+  const { folderForm, setFolderForm } = useStore()
+  return <FolderForm open={!!folderForm} folder={folderForm?.folder} onClose={() => setFolderForm(null)} />
 }
 
 const HIDE_TABS = [/^\/lectures\//, /^\/dictionary\/train/, /^\/reader\/.+/]
@@ -109,6 +132,7 @@ export default function Shell() {
       <AssignmentDialog />
       <ImportDialog />
       <SettingsDialog />
+      <FolderFormHost />
     </div>
   )
 }

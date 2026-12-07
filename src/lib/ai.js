@@ -1,6 +1,9 @@
 // ИИ через Google Gemini прямо из браузера. Ключ хранится в твоём приватном репозитории
 // (data/settings.json) и в браузере — в открытый код сайта он не попадает.
 import { getSetting } from './sync'
+import { enrichFree } from './free'
+
+export const hasAI = () => !!getSetting('gemini_key')
 
 export const DEFAULT_MODEL = 'gemini-3.6-flash'
 
@@ -15,7 +18,7 @@ function parseJson(text) {
 export async function invokeLLM({ prompt, schema, images = [] }) {
   const key = getSetting('gemini_key')
   const model = getSetting('gemini_model') || DEFAULT_MODEL
-  if (!key) throw new Error('Добавь ключ Gemini в Настройках (шестерёнка внизу меню).')
+  if (!key) throw new Error('Распознавание фото работает только с ключом Gemini (Настройки → ключ). Словарь и перевод работают без него.')
   const text = schema ? `${prompt}\n\nОтветь ТОЛЬКО валидным JSON по этой JSON-схеме, без пояснений и markdown:\n${JSON.stringify(schema)}` : prompt
   const parts = [{ text }, ...images.map((i) => ({ inline_data: { mime_type: i.mimeType, data: i.data } }))]
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -63,6 +66,13 @@ const WORD_SCHEMA = {
   required: ['term', 'translation', 'level'],
 }
 export async function enrichWords(terms) {
+  if (hasAI()) { try { return await enrichWordsAI(terms) } catch { /* без ИИ ниже */ } }
+  const out = []
+  for (const t of terms) out.push(await enrichFree(t))
+  return out
+}
+
+async function enrichWordsAI(terms) {
   const r = await invokeLLM({
     schema: { type: 'object', properties: { words: { type: 'array', items: WORD_SCHEMA } }, required: ['words'] },
     prompt: `Ты — составитель словаря для русскоязычной студентки-экономиста (английский язык).

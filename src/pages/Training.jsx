@@ -9,9 +9,9 @@ import { Page, Level } from '../components/ui'
 const shuffle = (a) => { const t = [...a]; for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]] } return t }
 
 export default function Training() {
-  const { words, folders } = useStore()
+  const { words, folders, dictFolder } = useStore()
   const [params, setParams] = useSearchParams()
-  const folder = params.get('folder') || 'all'
+  const folder = params.get('folder') || dictFolder || 'all'
   const [deck, setDeck] = useState([])
   const [i, setI] = useState(0)
   const [flip, setFlip] = useState(false)

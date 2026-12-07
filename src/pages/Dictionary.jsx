@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, ArrowUpDown, CircleCheck, Layers2, Volume2, ChevronDown, Pencil, Trash2, FolderInput, Search as SearchIcon, Folder, FolderPlus, MoreHorizontal, Loader2, X, Circle, CheckCircle2 } from 'lucide-react'
+import { ListPlus, Plus, ArrowUpDown, CircleCheck, Layers2, Volume2, ChevronDown, Pencil, Trash2, FolderInput, Search as SearchIcon, Folder, FolderPlus, MoreHorizontal, Loader2, X, Circle, CheckCircle2 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { db } from '../lib/sync'
 import { enrichWords } from '../lib/ai'
@@ -35,25 +35,47 @@ function WordDetail({ w, big }) {
       <div className="flex items-end gap-2"><button className="btn-primary" onClick={save}>Сохранить</button><button className="btn-plain" onClick={() => setEdit(false)}>Отмена</button></div>
     </div>
   )
-  return (
-    <div className={big ? 'max-w-3xl' : 'px-4 pb-4'}>
-      {big && (
-        <div className="mb-6">
-          <div className="flex items-center gap-3">
-            <h2 className="font-serif text-[36px] font-semibold leading-tight">{w.term}</h2>
-            <button aria-label="Произнести" className="flex h-9 w-9 items-center justify-center rounded-full bg-tint text-sec hover:text-ink" onClick={() => speak(w.term)}><Volume2 size={18} /></button>
-            <Level level={w.level} />
+  if (big) {
+    const sec = (title, body) => body ? <section className="border-t border-hair pt-4"><div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ter">{title}</div>{body}</section> : null
+    const has = (x) => (Array.isArray(x) ? x.length > 0 : !!x)
+    return (
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="break-words font-serif text-[40px] font-semibold leading-[1.05] tracking-[-0.02em]">{w.term}</h2>
+            {w.phonetic && <div className="mt-1 text-[15px] text-ter">{w.phonetic}</div>}
           </div>
-          <div className="mt-1 text-[21px] text-sec">{w.translation || '—'}</div>
+          <div className="flex shrink-0 items-center gap-2 pt-2"><Level level={w.level} />
+            <button aria-label="Произнести" className="flex h-9 w-9 items-center justify-center rounded-full bg-raised text-sec shadow-[0_0_0_0.5px_var(--hair),0_1px_2px_rgba(0,0,0,0.06)] hover:text-ink" onClick={() => speak(w.term)}><Volume2 size={17} /></button>
+          </div>
         </div>
-      )}
-      <div className={cn('grid gap-x-10 gap-y-5', !big && 'lg:grid-cols-2 gap-y-3')}>
-        {blk('Объяснение', w.explanation_ru)}{blk('Explanation', w.explanation_en)}
-        {w.examples?.length > 0 && <div><div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-ter">Примеры</div>{w.examples.map((e, i) => <div key={i} className={cn('font-serif italic leading-snug', big ? 'mb-1.5 text-[17px]' : 'text-[15px]')}>{e}</div>)}</div>}
+        <div className="mb-6 mt-3 text-[28px] font-semibold leading-snug tracking-[-0.01em]" style={{ color: 'var(--link)' }}>{w.translation || '—'}</div>
+        <div className="space-y-5">
+          {sec('Значение', has(w.explanation_en) && <p className="text-[16px] leading-relaxed">{w.explanation_en}</p>)}
+          {sec('Примеры', has(w.examples) && <div className="space-y-3">{w.examples.map((e, i) => { const [en, ru] = e.split(' — '); return (
+            <div key={i} className="border-l-2 pl-3" style={{ borderColor: 'var(--btn)' }}><div className="font-serif text-[17px] italic leading-snug">{en}</div>{ru && <div className="mt-0.5 text-[14px] text-sec">{ru}</div>}</div>) })}</div>)}
+          {sec('Похожие слова', has(w.similar_words) && <div className="flex flex-wrap gap-1.5">{w.similar_words.map((x) => <span key={x} className="rounded-full bg-raised px-3 py-1 text-[14px] shadow-[0_0_0_0.5px_var(--hair)]">{x}</span>)}</div>)}
+          {sec('Идиомы', has(w.idioms) && <div className="space-y-1.5">{w.idioms.map((x, i) => { const [en, ru] = x.split(' — '); return <div key={i} className="text-[15px] leading-snug"><span className="font-medium">{en}</span>{ru && <span className="text-sec"> — {ru}</span>}</div> })}</div>)}
+          {sec('Происхождение', has(w.etymology) && <p className="text-[15px] leading-relaxed text-sec">{w.etymology}</p>)}
+          {w.source_title && sec('Из книги', <p className="text-[15px] text-sec">{w.source_title}{w.page_number ? `, стр. ${w.page_number}` : ''}</p>)}
+        </div>
+        <div className="mt-7 flex gap-5 border-t border-hair pt-4">
+          <button className="btn-text" onClick={() => setEdit(true)}><Pencil size={14} />Редактировать</button>
+          <button className="btn-text !text-due" onClick={() => db.Word.delete(w.id)}><Trash2 size={14} />Удалить</button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="px-4 pb-4">
+      <div className="mb-3 text-[22px] font-semibold leading-snug" style={{ color: 'var(--link)' }}>{w.translation || '—'}</div>
+      <div className="grid gap-y-3">
+        {blk('Значение', w.explanation_en)}
+        {w.examples?.length > 0 && <div><div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-ter">Примеры</div>{w.examples.map((e, i) => <div key={i} className="mb-1 font-serif text-[15px] italic leading-snug">{e}</div>)}</div>}
         {blk('Похожие слова', w.similar_words)}{blk('Идиомы', w.idioms)}{blk('Происхождение', w.etymology)}
         {w.source_title && blk('Из книги', `${w.source_title}${w.page_number ? `, стр. ${w.page_number}` : ''}`)}
       </div>
-      <div className={cn('flex gap-5', big ? 'mt-8' : 'mt-3')}>
+      <div className="mt-3 flex gap-5">
         <button className="btn-text" onClick={() => setEdit(true)}><Pencil size={14} />Редактировать</button>
         <button className="btn-text !text-due" onClick={() => db.Word.delete(w.id)}><Trash2 size={14} />Удалить</button>
       </div>
@@ -61,19 +83,24 @@ function WordDetail({ w, big }) {
   )
 }
 
-function WordRow({ w, open, onToggle, selectMode, selected, onSelect, wide }) {
+function WordRow({ w, open, onToggle, selectMode, selected, onSelect, wide, dv }) {
   const click = () => (selectMode ? onSelect() : onToggle())
   const check = selectMode && (selected ? <CheckCircle2 size={20} className="shrink-0 text-sel" /> : <Circle size={20} strokeWidth={1.5} className="shrink-0 text-ter" />)
-  if (wide) return (
-    <button onClick={click} className={cn('flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left', open && !selectMode ? 'bg-sel text-white' : 'hover:bg-tint')}>
-      {check}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold">{w.term}</span>
-        <span className={cn('block truncate text-[13px]', open && !selectMode ? 'text-white/75' : 'text-sec')}>{w.translation || '—'}</span>
-      </span>
-      <Level level={w.level} />
-    </button>
-  )
+  if (wide) {
+    const on = open && !selectMode
+    return (
+      <button onClick={click} className={cn('group/row relative flex w-full items-center gap-3 px-5 py-3 text-left transition-colors', on ? 'bg-[rgba(75,86,110,0.11)] dark:bg-white/10' : 'hover:bg-black/[0.025] dark:hover:bg-white/5')}>
+        {on && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sel" />}
+        {check}
+        <span className="grid min-w-0 flex-1 items-baseline gap-5" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.35fr)' }}>
+          <span className={cn('truncate text-[17px] font-semibold tracking-[-0.01em]', on && 'text-link')}>{w.term}</span>
+          <span className="truncate text-[16px] text-ink/70">{w.translation || '—'}</span>
+        </span>
+        <span className="w-8 text-right"><Level level={w.level} /></span>
+        <span className="pointer-events-none absolute bottom-0 left-5 right-0 h-px bg-hair group-last/row:hidden" />
+      </button>
+    )
+  }
   return (
     <div className={cn(open && 'bg-tint')}>
       <div className="row cursor-pointer" onClick={click}>
@@ -93,7 +120,38 @@ function WordRow({ w, open, onToggle, selectMode, selected, onSelect, wide }) {
   )
 }
 
-function FolderForm({ open, onClose, folder }) {
+/** Быстрое добавление: впиши слово → Enter. ИИ сам заполнит перевод, уровень и примеры */
+function QuickAdd({ folderId, onAdded }) {
+  const [t, setT] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  async function go() {
+    const term = t.trim(); if (!term || busy) return
+    setBusy(true); setErr('')
+    const m = term.match(/^(.+?)\s+[—–-]\s+(.+)$/)
+    try {
+      if (m) { const w = db.Word.create({ term: m[1], translation: m[2], folder_id: folderId, examples: [], similar_words: [], idioms: [] }); onAdded?.(w.id) }
+      else { const [res] = await enrichWords([term]); const w = db.Word.create({ ...res, term: res?.term || term, folder_id: folderId }); onAdded?.(w.id) }
+      setT('')
+    } catch (e) {
+      const w = db.Word.create({ term, translation: '', folder_id: folderId, examples: [], similar_words: [], idioms: [] }); onAdded?.(w.id); setT('')
+      setErr('Нет связи с переводчиком — слово добавлено, перевод можно вписать вручную')
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="flex h-12 items-center gap-2 rounded-xl bg-raised pl-4 pr-1.5 lg:h-14 lg:rounded-2xl lg:pl-5 lg:pr-2" style={{ boxShadow: '0 0 0 0.5px var(--hair), 0 2px 8px rgba(30,40,70,0.07)' }}>
+        <input value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} disabled={busy}
+          placeholder="Новое слово — и Enter" className="min-w-0 flex-1 bg-transparent text-[18px] lg:text-[19px] text-ink outline-none placeholder:text-ter" />
+        <button onClick={go} disabled={busy} aria-label="Добавить слово" className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-btn px-3.5 text-[15px] font-semibold text-btnink disabled:opacity-60 lg:h-10 lg:rounded-xl lg:px-4">
+          {busy ? <Loader2 size={17} className="animate-spin" /> : <Plus size={18} strokeWidth={2.4} />}{busy ? 'Перевожу…' : 'Добавить'}
+        </button>
+      </div>
+      {err && <div className="mt-1 px-1 text-[13px] text-sec">{err}</div>}
+    </div>
+  )
+}
+
+export function FolderForm({ open, onClose, folder }) {
   const [name, setName] = useState(''); const [color, setColor] = useState('indigo')
   useEffect(() => { if (open) { setName(folder?.name || ''); setColor(folder?.color || 'indigo') } }, [open]) // eslint-disable-line
   function save() { if (!name.trim()) return; if (folder) db.Folder.update(folder.id, { name: name.trim(), color }); else db.Folder.create({ name: name.trim(), color, order_index: db.Folder.all().length }); onClose() }
@@ -156,9 +214,8 @@ function AddDialog({ mode, onClose, folderId }) {
 }
 
 export default function Dictionary() {
-  const { words, folders } = useStore()
+  const { words, folders, dictFolder: folder, setDictFolder: setFolder, setFolderForm: setFForm } = useStore()
   const [params] = useSearchParams()
-  const [folder, setFolder] = useState(localStorage.getItem('unik:folder') || 'all')
   const [q, setQ] = useState(params.get('q') || '')
   const [sort, setSort] = useState('newest')
   const [lv, setLv] = useState(null)
@@ -168,8 +225,6 @@ export default function Dictionary() {
   const [add, setAdd] = useState(null)
   const [addMenu, setAddMenu] = useState(false)
   const [sortMenu, setSortMenu] = useState(false)
-  const [fForm, setFForm] = useState(null)
-  useEffect(() => { localStorage.setItem('unik:folder', folder) }, [folder])
 
   const wide = useWide()
   const cur = folders.find((f) => f.id === folder)
@@ -204,24 +259,19 @@ export default function Dictionary() {
   )
 
   return (
-    <Page title="Словарь" toolbarTitle={<span className="flex items-baseline gap-2">Словарь<span className="text-[12px] lg:text-[13px] font-normal text-sec">{cur?.name || 'Все слова'} · {list.length} {plural(list.length, 'слово', 'слова', 'слов')}</span></span>}
+    <Page title="Словарь" hideTitle toolbarTitle={<span className="flex items-baseline gap-2">Словарь<span className="text-[12px] lg:text-[13px] font-normal text-sec">{cur?.name || 'Все слова'} · {list.length} {plural(list.length, 'слово', 'слова', 'слов')}</span></span>}
       actions={[
-        { node: <span className="relative"><button aria-label="Сортировка" className="glass flex h-11 w-11 items-center justify-center rounded-full lg:h-8 lg:w-8" onClick={() => setSortMenu(!sortMenu)}><ArrowUpDown size={16} /></button>
+        { node: <span className="relative"><button aria-label="Сортировка" title="Сортировка" className="glass flex h-11 w-11 items-center justify-center rounded-full lg:h-8 lg:w-8" onClick={() => setSortMenu(!sortMenu)}><ArrowUpDown size={16} /></button>
           {sortMenu && <span className={menu} style={menuShadow}>{Object.entries(SORTS).map(([k, l]) => <button key={k} onClick={() => { setSort(k); setSortMenu(false) }} className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left hover:bg-tint">{l}{sort === k && <CircleCheck size={14} className="text-sel" />}</button>)}</span>}</span> },
+        { node: <span className="relative"><button aria-label="Добавить списком" title="Добавить списком или импорт" className="glass flex h-11 w-11 items-center justify-center rounded-full lg:h-8 lg:w-8" onClick={() => setAddMenu(!addMenu)}><ListPlus size={17} /></button>
+          {addMenu && <span className={menu} style={menuShadow}>{[['many', 'Добавить сразу несколько слов'], ['import', 'Импорт «слово — перевод»']].map(([k, l]) => <button key={k} onClick={() => { setAdd(k); setAddMenu(false) }} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-tint">{l}</button>)}</span>}</span> },
         { icon: CircleCheck, label: selectMode ? 'Готово' : 'Выделить', onClick: () => (selectMode ? exitSel() : setSelectMode(true)) },
-        { node: <span className="relative"><button className="btn-primary !hidden lg:!inline-flex" onClick={() => setAddMenu(!addMenu)}><Plus size={15} strokeWidth={2.2} />Слово</button>
-          <button aria-label="Добавить" className="flex h-11 w-11 items-center justify-center rounded-full bg-btn text-btnink lg:hidden" onClick={() => setAddMenu(!addMenu)}><Plus size={21} strokeWidth={2.2} /></button>
-          {addMenu && <span className={menu} style={menuShadow}>{[['one', 'Одно слово'], ['many', 'Добавить сразу несколько'], ['import', 'Импорт «слово — перевод»']].map(([k, l]) => <button key={k} onClick={() => { setAdd(k); setAddMenu(false) }} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-tint">{l}</button>)}</span>}</span> },
+        { node: <Link to="/dictionary/train" className="btn-primary !hidden lg:!inline-flex"><Layers2 size={15} strokeWidth={2.2} />Тренировка</Link> },
       ]}
       contentClass="px-0 lg:px-0">
-      <div className="lg:flex lg:items-start">
-        {/* Mac: колонка папок */}
-        <div className="sticky top-[52px] hidden w-[220px] shrink-0 flex-col gap-px px-2 pt-1 lg:flex">
-          <div className="px-2.5 pb-1 text-[11px] lg:text-[12px] font-semibold text-ter">Папки</div>{folderList}
-          <Link to={`/dictionary/train?folder=${folder}`} className="btn-primary mx-1 mt-3"><Layers2 size={15} />Тренировка</Link>
-          <div className="px-2.5 pt-3 text-[13px] leading-snug text-ter">Слова из Читалки попадают в папку «Из книг» сами.</div>
-        </div>
-        <div className="min-w-0 flex-1 lg:w-[360px] lg:flex-none lg:self-stretch lg:border-r lg:border-hair">
+      <h1 className="px-4 pt-1 text-[34px] font-bold leading-tight lg:hidden">Словарь</h1>
+      <div className="lg:flex lg:items-start lg:gap-6 lg:px-6 lg:pt-3">
+        <div className="min-w-0 flex-1">
           {/* iPhone: папки лентой */}
           <div className="flex gap-2 overflow-x-auto px-4 pb-2 pt-3 no-scrollbar lg:hidden">
             {[{ id: 'all', name: 'Все слова' }, ...folders].map((f) => (
@@ -232,24 +282,32 @@ export default function Dictionary() {
             ))}
             <button aria-label="Новая папка" onClick={() => setFForm({})} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-group"><FolderPlus size={16} /></button>
           </div>
-          <div className="px-4 lg:px-3 lg:pt-1"><label className="flex h-10 items-center gap-2 rounded-xl bg-tint px-3 text-sec lg:h-9 lg:rounded-lg"><SearchIcon size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск слова или перевода" className="w-full bg-transparent text-[17px] text-ink outline-none lg:text-[15px]" /></label></div>
-          <Link to={`/dictionary/train?folder=${folder}`} className="mx-4 mt-3 flex h-[50px] items-center justify-center gap-2 rounded-full bg-btn text-[17px] font-semibold text-btnink lg:hidden"><Layers2 size={18} />Тренировка · {list.length}</Link>
-          <div className="flex flex-wrap items-center gap-1.5 px-4 py-3 text-[13px] text-sec lg:px-4 lg:py-2.5">
-            {LEVELS.map((l) => <Level key={l} level={l} active={!lv || lv === l} onClick={() => setLv(lv === l ? null : l)} />)}
-            <span className="flex-1" /><span className="tabular-nums">{list.length}</span>
+          <div className="flex flex-col gap-2 px-4 lg:flex-row lg:gap-3 lg:px-0">
+            <QuickAdd folderId={fid} onAdded={(id) => setOpen(id)} />
+            <label className="flex h-11 items-center gap-2 rounded-xl bg-tint px-3.5 text-ter lg:h-14 lg:w-56 lg:shrink-0 lg:rounded-2xl"><SearchIcon size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск" className="w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-ter" /></label>
           </div>
-          <div className="px-4 lg:px-2 lg:pb-6">
+          <Link to={`/dictionary/train?folder=${folder}`} className="mx-4 mt-3 flex h-[50px] items-center justify-center gap-2 rounded-full bg-btn text-[17px] font-semibold text-btnink lg:hidden"><Layers2 size={18} />Тренировка · {list.length}</Link>
+          <div className="flex items-center gap-3 px-4 pb-2.5 pt-4 lg:px-1">
+            <div className="flex rounded-lg bg-tint p-[3px] text-[13px] font-medium lg:text-[14px]">
+              {[null, ...LEVELS].map((l) => (
+                <button key={l || 'all'} onClick={() => setLv(l)} className={cn('rounded-md px-2.5 py-1 transition lg:px-3', lv === l ? 'bg-raised text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-sec hover:text-ink')}>{l || 'Все'}</button>
+              ))}
+            </div>
+            <span className="flex-1" />
+            <span className="text-[13px] tabular-nums text-sec lg:text-[14px]">{list.length} {plural(list.length, 'слово', 'слова', 'слов')}</span>
+          </div>
+          <div className="px-4 lg:px-0 lg:pb-8">
             {list.length ? (wide
-              ? <div className="flex flex-col gap-px">{list.map((w) => <WordRow key={w.id} wide w={w} open={shown?.id === w.id} onToggle={() => setOpen(w.id)} selectMode={selectMode} selected={sel.has(w.id)} onSelect={() => toggleSel(w.id)} />)}</div>
+              ? <div className="overflow-hidden rounded-[14px] bg-group">{list.map((w) => <WordRow key={w.id} wide w={w} open={shown?.id === w.id} onToggle={() => setOpen(w.id)} selectMode={selectMode} selected={sel.has(w.id)} onSelect={() => toggleSel(w.id)} />)}</div>
               : <Group>{list.map((w) => <WordRow key={w.id} w={w} open={open === w.id} onToggle={() => setOpen(open === w.id ? null : w.id)} selectMode={selectMode} selected={sel.has(w.id)} onSelect={() => toggleSel(w.id)} />)}</Group>)
-              : <Empty action={<button className="btn-primary" onClick={() => setAdd('one')}>Добавить слово</button>}>Здесь пока пусто. Добавь первое слово.</Empty>}
+              : <Empty>Здесь пока пусто — впиши слово в поле сверху.</Empty>}
           </div>
         </div>
         {/* Mac: карточка слова */}
         {wide && (
-          <div className="sticky top-[52px] max-h-[calc(100vh-52px)] min-w-0 flex-1 overflow-y-auto px-10 py-6">
-            {shown ? <WordDetail w={shown} big /> : <div className="pt-20 text-center text-[15px] text-ter">Выбери слово слева</div>}
-          </div>
+          <aside className="sticky top-[64px] max-h-[calc(100vh-80px)] w-[440px] shrink-0 overflow-y-auto rounded-[18px] bg-group px-8 py-7 xl:w-[500px]">
+            {shown ? <WordDetail w={shown} big /> : <div className="py-20 text-center text-[15px] text-ter">Выбери слово в списке</div>}
+          </aside>
         )}
       </div>
 
@@ -265,7 +323,6 @@ export default function Dictionary() {
         </div>
       )}
       <AddDialog mode={add} onClose={() => setAdd(null)} folderId={fid} />
-      <FolderForm open={!!fForm} folder={fForm?.folder} onClose={() => setFForm(null)} />
       {(addMenu || sortMenu) && <div className="fixed inset-0 z-10" onClick={() => { setAddMenu(false); setSortMenu(false) }} />}
     </Page>
   )

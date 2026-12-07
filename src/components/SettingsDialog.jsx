@@ -23,10 +23,11 @@ export default function SettingsDialog() {
         <div className="space-y-1.5"><span className="label">Оформление</span>
           <Segmented value={theme} onChange={setTheme} options={[['auto', 'Как в системе'], ['light', 'Светлое'], ['dark', 'Тёмное']]} />
         </div>
-        <Field label="Ключ Gemini (для ИИ: фото, перевод, словарь)">
+        <div className="rounded-[10px] bg-tint px-3 py-2.5 text-[13px] lg:text-[14px] leading-snug">Словарь и перевод в Читалке работают <b>бесплатно и без ключей</b>. Ключ Gemini ниже — по желанию: с ним карточки слов подробнее (уровень, идиомы, происхождение) и работает распознавание фото.</div>
+        <Field label="Ключ Gemini (необязательно)">
           <input className="input font-mono text-[13px] lg:text-[14px]" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza…" autoComplete="off" />
         </Field>
-        <p className="-mt-2 text-[12px] lg:text-[13px] text-sec">Бесплатно на aistudio.google.com → Get API key. Ключ хранится в твоём приватном репозитории и подхватится на всех устройствах.</p>
+        <p className="-mt-2 text-[12px] lg:text-[13px] text-sec">Если Google просит оплату — просто не добавляй ключ, всё основное работает и так.</p>
         <Field label="Модель"><input className="input font-mono text-[13px] lg:text-[14px]" value={model} onChange={(e) => setModel(e.target.value)} /></Field>
         <div className="rounded-[10px] bg-tint px-3 py-2.5 text-[12px] lg:text-[13px] text-sec">
           {isDemo() ? 'Демо-режим: данные только в этом браузере.' : <>Данные: <span className="font-medium text-ink">{cfg?.repo}</span> (приватный репозиторий)</>}
