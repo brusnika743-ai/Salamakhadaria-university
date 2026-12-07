@@ -104,13 +104,13 @@ function Library() {
 }
 
 /** Одна страница PDF: картинка страницы + невидимый слой текста для выделения */
-function PdfPage({ doc, n, width }) {
+function PdfPage({ doc, n, width, aspect, active }) {
   const box = useRef(null)
-  const [h, setH] = useState(width * 1.3)
+  const [h, setH] = useState(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
+    if (!active) { setReady(false); if (box.current) box.current.innerHTML = ''; return }
     let cancelled = false, task, tl
-    setReady(false)
     ;(async () => {
       const pdfjs = await loadPdfjs()
       const page = await doc.getPage(n)
@@ -132,15 +132,13 @@ function PdfPage({ doc, n, width }) {
       tl = new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport: vp })
       await tl.render()
       if (!cancelled) setReady(true)
-      // заранее готовим следующую страницу (и только её)
-      if (n < doc.numPages) doc.getPage(n + 1).then((p) => p.getTextContent()).catch(() => {})
-    })().catch((e) => console.error(e))
+    })().catch((e) => { if (e?.name !== 'RenderingCancelledException') console.error(e) })
     return () => { cancelled = true; try { task?.cancel() } catch { /* */ } try { tl?.cancel() } catch { /* */ } }
-  }, [doc, n, width])
+  }, [doc, n, width, active])
   return (
-    <div className="relative mx-auto overflow-hidden rounded-[6px] bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)]" style={{ width, height: h }}>
+    <div data-page={n} className="relative mx-auto mb-4 overflow-hidden rounded-[6px] bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)]" style={{ width, height: h || width * aspect }}>
       <div ref={box} className="relative" />
-      {!ready && <div className="absolute inset-0 flex items-center justify-center text-ter"><Loader2 size={20} className="animate-spin" /></div>}
+      {!ready && <div className="absolute inset-0 flex items-center justify-center text-[13px] text-ter">{active ? <Loader2 size={20} className="animate-spin" /> : `стр. ${n}`}</div>}
     </div>
   )
 }
@@ -156,9 +154,36 @@ function Book({ id }) {
   const [width, setWidth] = useState(800)
   const wrap = useRef(null)
   const cache = useRef(new Map())
+  const [aspect, setAspect] = useState(1.3)
+  const scrolledInit = useRef(false)
   const [savedKeys, setSavedKeys] = useState(() => new Set(db.Word.all().filter((w) => w.source_id === id).map((w) => norm(w.term))))
 
   useEffect(() => { if (!book && source) openBook(source).then(setBook).catch((e) => setErr(e.message)) }, [id]) // eslint-disable-line
+  useEffect(() => { if (book?.kind === 'pdf') book.doc.getPage(1).then((p) => { const v = p.getViewport({ scale: 1 }); setAspect(v.height / v.width) }) }, [book])
+  // при открытии — прокрутить к странице, где остановилась
+  useEffect(() => {
+    if (!book || scrolledInit.current) return
+    const t = setTimeout(() => { scrolledInit.current = true; if (page > 1) document.querySelector(`[data-page="${page}"]`)?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -64) }, 150)
+    return () => clearTimeout(t)
+  }, [book, aspect]) // eslint-disable-line
+  // какая страница сейчас на экране
+  useEffect(() => {
+    if (!book) return
+    let raf = 0, saveT = 0
+    const onScroll = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const y = window.innerHeight * 0.4
+        const el = [...document.querySelectorAll('[data-page]')].find((e) => { const r = e.getBoundingClientRect(); return r.top <= y && r.bottom >= y })
+        if (!el) return
+        const n = Number(el.dataset.page)
+        setPage((p) => (p === n ? p : n))
+        clearTimeout(saveT); saveT = setTimeout(() => { if (scrolledInit.current) { db.Source.update(id, { last_page: n }); setParams({ page: String(n) }, { replace: true }) } }, 1200)
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll()
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); clearTimeout(saveT) }
+  }, [book]) // eslint-disable-line
   useEffect(() => {
     const el = wrap.current; if (!el) return
     const ro = new ResizeObserver(([e]) => setWidth(Math.min(860, Math.floor(e.contentRect.width))))
@@ -173,7 +198,9 @@ function Book({ id }) {
   if (!source) return <Page title="Книга не найдена" back={{ to: '/reader', label: 'Читалка' }} />
   const total = book?.kind === 'pdf' ? book.doc.numPages : book?.pages?.length || source.page_count
   function go(n) {
-    const p = Math.max(1, Math.min(total, n)); setPage(p); setPop(null); window.getSelection()?.removeAllRanges(); window.scrollTo({ top: 0 })
+    const p = Math.max(1, Math.min(total, n)); setPage(p); setPop(null); window.getSelection()?.removeAllRanges()
+    const el = document.querySelector(`[data-page="${p}"]`)
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 64, behavior: Math.abs(p - page) > 3 ? 'auto' : 'smooth' })
     setParams({ page: String(p) }, { replace: true }); db.Source.update(id, { last_page: p })
   }
   useEffect(() => {
@@ -186,7 +213,8 @@ function Book({ id }) {
     if (!text || text.length > 4000 || !wrap.current?.contains(sel.anchorNode)) return
     const rect = sel.getRangeAt(0).getBoundingClientRect(); const key = norm(text)
     if (pop && norm(pop.text) === key) return
-    const base = { text, x: rect.left + rect.width / 2, y: rect.bottom + window.scrollY + 10 }
+    const pg = Number(sel.anchorNode?.parentElement?.closest('[data-page]')?.dataset.page) || page
+    const base = { text, page: pg, x: rect.left + rect.width / 2, y: rect.bottom + window.scrollY + 10 }
     if (cache.current.has(key)) return setPop({ ...base, ...cache.current.get(key) })
     setPop({ ...base, loading: true })
     try {
@@ -201,10 +229,10 @@ function Book({ id }) {
     const f = bookFolder(source)
     const alts = (pop.groups || []).flatMap((g) => g.words.slice(0, 2))
     const translation = [...new Set([pop.main, ...alts].map((x) => x.trim()).filter(Boolean))].slice(0, 4).join(', ')
-    const w = db.Word.create({ term: pop.text, translation, folder_id: f.id, source_id: id, source_title: source.title, page_number: page, level: null, examples: [], similar_words: [], idioms: [] })
+    const w = db.Word.create({ term: pop.text, translation, folder_id: f.id, source_id: id, source_title: source.title, page_number: pop.page || page, level: null, examples: [], similar_words: [], idioms: [] })
     setSavedKeys((s) => new Set(s).add(norm(pop.text)))
     // короткие слова и фразы: в фоне ставим начальную форму (to advocate for) и дополняем карточку
-    if (pop.text.split(' ').length <= 7) enrichWords([pop.text]).then(([r]) => { if (r) db.Word.update(w.id, { ...r, term: (r.term || pop.text).trim(), original_text: pop.text, folder_id: f.id, source_id: id, source_title: source.title, page_number: page }) }).catch(() => {})
+    if (pop.text.split(' ').length <= 7) enrichWords([pop.text]).then(([r]) => { if (r) db.Word.update(w.id, { ...r, term: (r.term || pop.text).trim(), original_text: pop.text, folder_id: f.id, source_id: id, source_title: source.title, page_number: pop.page || page }) }).catch(() => {})
   }
 
   const wide = typeof window !== 'undefined' && window.innerWidth >= 1024
@@ -215,17 +243,20 @@ function Book({ id }) {
       <div ref={wrap} onMouseUp={() => setTimeout(onUp, 10)} className="mx-auto max-w-[860px] pt-2 lg:pt-5">
         {!book && !err && <p className="mt-10 flex items-center justify-center gap-2 text-sec"><Loader2 size={16} className="animate-spin" />Открываю книгу…</p>}
         {err && <p className="mt-6 rounded-lg bg-duebg px-3 py-2 text-[14px] text-due">{err}</p>}
-        {book?.kind === 'pdf' && <PdfPage doc={book.doc} n={page} width={width} />}
+        {book?.kind === 'pdf' && Array.from({ length: book.doc.numPages }, (_, i) => i + 1).map((n) => (
+          <PdfPage key={n} doc={book.doc} n={n} width={width} aspect={aspect} active={n >= page - 1 && n <= page + 1} />
+        ))}
         {book?.kind === 'text' && (
           <article className="mx-auto rounded-[6px] bg-white px-6 py-8 font-serif text-[19px] leading-[1.6] text-[#1d1d1f] shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)] lg:px-12 lg:py-12" style={{ maxWidth: width }}>
-            {(book.pages[page - 1] || '').split('\n\n').map((p, i) => <p key={i} className="mb-4 whitespace-pre-line">{p}</p>)}
+            {book.pages.map((pg, k) => (
+              <section key={k} data-page={k + 1}>
+                {k > 0 && <div className="my-6 text-center text-[12px] text-[#8a8f99]">· {k + 1} ·</div>}
+                {pg.split('\n\n').map((p, i) => <p key={i} className="mb-4 whitespace-pre-line">{p}</p>)}
+              </section>
+            ))}
           </article>
         )}
-        {book && <div className="mt-6 flex items-center justify-center gap-3 pb-6">
-          <button className="btn-plain" disabled={page <= 1} onClick={() => go(page - 1)}><ChevronLeft size={16} />Назад</button>
-          <span className="text-[14px] tabular-nums text-sec">стр. {page} из {total}</span>
-          <button className="btn-plain" disabled={page >= total} onClick={() => go(page + 1)}>Дальше<ChevronRight size={16} /></button>
-        </div>}
+        {book && <div className="py-8 text-center text-[13px] text-ter">Конец книги</div>}
       </div>
 
       {pop && (<>
