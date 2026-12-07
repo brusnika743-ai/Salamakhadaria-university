@@ -7,6 +7,7 @@ import { enrichWords } from '../lib/ai'
 import { COLORS, COLOR_NAMES, LEVELS, speak, cn, plural } from '../lib/utils'
 import { Page, Group, Level, Modal, Field, Empty } from '../components/ui'
 
+const norm = (x) => (x || '').toLowerCase().replace(/\s+/g, ' ').trim()
 const SORTS = { newest: 'Сначала новые', oldest: 'Сначала старые', alpha: 'По алфавиту', lvlAsc: 'Уровень: A1 → C2', lvlDesc: 'Уровень: C2 → A1' }
 const fcolor = (f) => COLORS[f?.color] || COLORS.indigo
 
@@ -57,7 +58,7 @@ function WordDetail({ w, big }) {
           {sec('Похожие слова', has(w.similar_words) && <div className="flex flex-wrap gap-1.5">{w.similar_words.map((x) => <span key={x} className="rounded-full bg-raised px-3 py-1 text-[14px] shadow-[0_0_0_0.5px_var(--hair)]">{x}</span>)}</div>)}
           {sec('Идиомы', has(w.idioms) && <div className="space-y-1.5">{w.idioms.map((x, i) => { const [en, ru] = x.split(' — '); return <div key={i} className="text-[15px] leading-snug"><span className="font-medium">{en}</span>{ru && <span className="text-sec"> — {ru}</span>}</div> })}</div>)}
           {sec('Происхождение', has(w.etymology) && <p className="text-[15px] leading-relaxed text-sec">{w.etymology}</p>)}
-          {w.source_title && sec('Из книги', <p className="text-[15px] text-sec">{w.source_title}{w.page_number ? `, стр. ${w.page_number}` : ''}</p>)}
+          {w.source_title && sec('Из книги', <p className="text-[15px] text-sec">{w.original_text && norm(w.original_text) !== norm(w.term) && <span className="font-serif italic text-ink">«{w.original_text}» · </span>}{w.source_title}{w.page_number ? `, стр. ${w.page_number}` : ''}</p>)}
         </div>
         <div className="mt-7 flex gap-5 border-t border-hair pt-4">
           <button className="btn-text" onClick={() => setEdit(true)}><Pencil size={14} />Редактировать</button>

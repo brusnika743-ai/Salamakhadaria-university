@@ -203,8 +203,8 @@ function Book({ id }) {
     const translation = [...new Set([pop.main, ...alts].map((x) => x.trim()).filter(Boolean))].slice(0, 4).join(', ')
     const w = db.Word.create({ term: pop.text, translation, folder_id: f.id, source_id: id, source_title: source.title, page_number: page, level: null, examples: [], similar_words: [], idioms: [] })
     setSavedKeys((s) => new Set(s).add(norm(pop.text)))
-    // короткие слова и фразы — дополняем карточку (значение, примеры, идиомы) в фоне
-    if (pop.text.split(' ').length <= 5) enrichWords([pop.text]).then(([r]) => { if (r) db.Word.update(w.id, { ...r, term: pop.text, folder_id: f.id, source_id: id, source_title: source.title, page_number: page }) }).catch(() => {})
+    // короткие слова и фразы: в фоне ставим начальную форму (to advocate for) и дополняем карточку
+    if (pop.text.split(' ').length <= 7) enrichWords([pop.text]).then(([r]) => { if (r) db.Word.update(w.id, { ...r, term: (r.term || pop.text).trim(), original_text: pop.text, folder_id: f.id, source_id: id, source_title: source.title, page_number: page }) }).catch(() => {})
   }
 
   const wide = typeof window !== 'undefined' && window.innerWidth >= 1024
