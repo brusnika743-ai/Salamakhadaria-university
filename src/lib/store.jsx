@@ -33,7 +33,7 @@ export function StoreProvider({ children }) {
   }, [theme])
 
   const view = useMemo(() => {
-    const allSubjects = db.Subject.list('-updated_date')
+    const allSubjects = db.Subject.list('-updated_date').sort((a, b) => (a.order_index ?? 1e9) - (b.order_index ?? 1e9))
     const subjects = allSubjects.filter((s) => (s.space || 'university') === space)
     const ids = new Set(subjects.map((s) => s.id))
     const lectures = db.Lecture.list('-updated_date')

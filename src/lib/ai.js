@@ -1,9 +1,8 @@
 // ИИ через Google Gemini прямо из браузера. Ключ хранится в твоём приватном репозитории
 // (data/settings.json) и в браузере — в открытый код сайта он не попадает.
 import { getSetting } from './sync'
-import { enrichFree } from './free'
+import { enrichFree, phonetic } from './free'
 
-export const hasAI = () => !!getSetting('gemini_key')
 
 export const DEFAULT_MODEL = 'gemini-3.6-flash'
 
@@ -15,10 +14,37 @@ function parseJson(text) {
   throw new Error('ИИ вернул ответ не в том формате, попробуй ещё раз')
 }
 
-export async function invokeLLM({ prompt, schema, images = [] }) {
+// Бесплатный ИИ без ключа (Pollinations). Используется, когда ключа Gemini нет или Gemini не отвечает.
+async function invokeFree({ prompt, schema, images = [] }) {
+  const text = schema ? `${prompt}\n\nОтветь ТОЛЬКО валидным JSON по этой JSON-схеме, без пояснений и markdown:\n${JSON.stringify(schema)}` : prompt
+  const content = images.length
+    ? [{ type: 'text', text }, ...images.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mimeType};base64,${i.data}` } }))]
+    : text
+  const body = { model: 'openai', messages: [{ role: 'user', content }], ...(schema ? { response_format: { type: 'json_object' } } : {}), private: true }
+  let last
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (r.status === 429 || r.status >= 500) { last = new Error('Сервис перевода занят, пробую ещё раз…'); await new Promise((ok) => setTimeout(ok, 2500 * (attempt + 1))); continue }
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(data?.error?.message || data?.error || `Ошибка ${r.status}`)
+      const out = data.choices?.[0]?.message?.content || ''
+      return schema ? parseJson(out) : out
+    } catch (e) { last = e; if (attempt < 2) await new Promise((ok) => setTimeout(ok, 1500)) }
+  }
+  throw last || new Error('ИИ сейчас не отвечает, попробуй через минуту')
+}
+
+export async function invokeLLM(opts) {
   const key = getSetting('gemini_key')
+  if (key) {
+    try { return await invokeGemini(opts, key) } catch (e) { if (opts.images?.length && !/402|403|429|billing|quota|limit/i.test(e.message)) throw e }
+  }
+  return invokeFree(opts)
+}
+
+async function invokeGemini({ prompt, schema, images = [] }, key) {
   const model = getSetting('gemini_model') || DEFAULT_MODEL
-  if (!key) throw new Error('Распознавание фото работает только с ключом Gemini (Настройки → ключ). Словарь и перевод работают без него.')
   const text = schema ? `${prompt}\n\nОтветь ТОЛЬКО валидным JSON по этой JSON-схеме, без пояснений и markdown:\n${JSON.stringify(schema)}` : prompt
   const parts = [{ text }, ...images.map((i) => ({ inline_data: { mime_type: i.mimeType, data: i.data } }))]
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -66,7 +92,10 @@ const WORD_SCHEMA = {
   required: ['term', 'translation', 'level'],
 }
 export async function enrichWords(terms) {
-  if (hasAI()) { try { return await enrichWordsAI(terms) } catch { /* без ИИ ниже */ } }
+  try {
+    const [res, ph] = await Promise.all([enrichWordsAI(terms), Promise.all(terms.map((t) => phonetic(t)))])
+    if (res.length) return res.map((w, i) => ({ ...w, phonetic: w.phonetic || ph[i] || '' }))
+  } catch { /* запасной вариант ниже */ }
   const out = []
   for (const t of terms) out.push(await enrichFree(t))
   return out
@@ -75,17 +104,18 @@ export async function enrichWords(terms) {
 async function enrichWordsAI(terms) {
   const r = await invokeLLM({
     schema: { type: 'object', properties: { words: { type: 'array', items: WORD_SCHEMA } }, required: ['words'] },
-    prompt: `Ты — составитель словаря для русскоязычной студентки-экономиста (английский язык).
+    prompt: `Ты — опытный лексикограф, составляешь англо-русский учебный словарь уровня Oxford Learner's Dictionary + Cambridge Dictionary + Reverso Context для русскоязычной студентки (международные экономические отношения).
 Для КАЖДОГО слова или выражения из списка дай:
-- term — слово в нормальной форме (как в списке, исправь опечатку если есть);
-- translation — точный русский перевод (1–3 варианта через запятую);
-- level — уровень CEFR (A1…C2);
-- explanation_en — короткое объяснение на простом английском (1–2 предложения);
-- explanation_ru — то же по-русски;
-- examples — 2 естественных примера употребления на английском;
-- similar_words — 3–5 синонимов или близких слов;
-- idioms — 0–2 устойчивых выражения с переводом в формате «idiom — перевод» (если нет, пустой массив);
-- etymology — происхождение слова в одном предложении по-русски.
+- term — слово/выражение в словарной форме (как в списке; исправь опечатку, если она есть);
+- translation — 2–4 самых точных и употребительных русских эквивалента через запятую, от главного к второстепенному, как в хорошем двуязычном словаре (не дословный машинный перевод); для фраз — естественный русский аналог;
+- level — уровень CEFR (A1…C2) по шкале Oxford/Cambridge;
+- explanation_en — определение в стиле Oxford Learner's Dictionary: простым английским, 1–2 предложения;
+- explanation_ru — то же определение по-русски;
+- examples — 3 живых примера употребления, как в Reverso Context (из реальной речи, прессы, деловых текстов), каждый в формате «английское предложение — русский перевод»;
+- similar_words — 4–6 синонимов или близких по смыслу слов (на английском);
+- idioms — 1–3 устойчивых выражения/коллокации с этим словом в формате «expression — перевод» (если их правда нет — пустой массив);
+- etymology — происхождение слова одним-двумя предложениями по-русски.
+Будь точен: не выдумывай значения, учитывай многозначность.
 
 Слова: ${JSON.stringify(terms)}`,
   })

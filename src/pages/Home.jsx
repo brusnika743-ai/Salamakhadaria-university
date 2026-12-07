@@ -8,23 +8,21 @@ export function SubjectRows({ subjects, lectures, assignments, phone }) {
   return subjects.map((s) => {
     const ls = lectures.filter((l) => l.subject_id === s.id)
     const as = assignments.filter((a) => a.subject_id === s.id)
-    const pct = ls.length ? Math.round((ls.filter((l) => l.status === 'completed').length / ls.length) * 100) : 0
     const c = subjectColor(s)
     return phone ? (
       <Link key={s.id} to={`/subjects/${s.id}`} className="row !py-2.5">
         <SubjectGlyph subject={s} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[17px]">{s.name}</span>
-          <span className="mt-1 flex items-center gap-2"><span className="h-1 w-[90px] rounded-full bg-track"><span className="block h-1 rounded-full" style={{ width: `${pct}%`, background: c }} /></span><span className="text-[12px] lg:text-[13px] text-sec">{ls.length} конс. · {as.length} зад.</span></span>
+          <span className="mt-0.5 flex items-center gap-2"><span className="text-[12px] lg:text-[13px] text-sec">{ls.length} конс. · {as.length} зад.</span></span>
         </span>
         <ChevronRight size={18} className="text-ter" />
       </Link>
     ) : (
-      <Link key={s.id} to={`/subjects/${s.id}`} className="row grid grid-cols-[minmax(0,1fr)_64px_64px_120px] hover:bg-tint">
+      <Link key={s.id} to={`/subjects/${s.id}`} className="row grid grid-cols-[minmax(0,1fr)_80px_80px] hover:bg-tint">
         <span className="flex min-w-0 items-center gap-2.5"><Dot color={c} /><span className="truncate text-[13px] lg:text-[14px] font-medium">{s.name}</span></span>
         <span className="text-[12px] lg:text-[13px] tabular-nums text-sec">{ls.length} конс.</span>
         <span className="text-[12px] lg:text-[13px] tabular-nums text-sec">{as.length} зад.</span>
-        <span className="flex items-center gap-2"><span className="h-1 flex-1 rounded-full bg-track"><span className="block h-1 rounded-full" style={{ width: `${pct}%`, background: c }} /></span><span className="w-8 text-right text-[11px] lg:text-[12px] tabular-nums text-ter">{pct}%</span></span>
       </Link>
     )
   })

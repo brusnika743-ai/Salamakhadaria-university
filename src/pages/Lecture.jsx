@@ -4,7 +4,7 @@ import { BookOpen, Download, Trash2, X, ChevronsUpDown, Calendar } from 'lucide-
 import { useStore } from '../lib/store'
 import { db } from '../lib/sync'
 import { exportPdf } from '../lib/pdf'
-import { Page, Tags, Toggle } from '../components/ui'
+import { Page, Tags } from '../components/ui'
 import Editor from '../components/Editor'
 
 export default function Lecture() {
@@ -51,7 +51,6 @@ export default function Lecture() {
           <label className={pill}><Calendar size={13} className="text-sec" />
             <input type="date" aria-label="Дата" className="bg-transparent text-[13px] lg:text-[14px] outline-none" value={l.due_date || ''} onChange={(e) => change({ due_date: e.target.value || null }, true)} />
           </label>
-          <span className={pill}>Завершено<Toggle on={l.status === 'completed'} label="Завершено" onChange={(v) => change({ status: v ? 'completed' : 'draft' }, true)} /></span>
           <span className="w-1" />
           <Tags tags={l.tags} onRemove={(t) => change({ tags: l.tags.filter((x) => x !== t) }, true)} />
           <input value={tag} onChange={(e) => setTag(e.target.value)} onBlur={addTag} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag() } }} placeholder="добавить тег…" className="min-w-[7rem] bg-transparent text-[13px] lg:text-[14px] outline-none placeholder:text-ter" />

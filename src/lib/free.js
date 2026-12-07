@@ -66,3 +66,9 @@ export async function enrichFree(term) {
     examples, similar_words, idioms: [], etymology: '', phonetic: entry?.phonetic || '',
   }
 }
+
+/** Транскрипция из Free Dictionary API */
+export async function phonetic(term) {
+  if (/\s/.test(term.trim())) return ''
+  try { const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(term.trim().toLowerCase())}`); if (!r.ok) return ''; const d = await r.json(); return d?.[0]?.phonetic || d?.[0]?.phonetics?.find((p) => p.text)?.text || '' } catch { return '' }
+}

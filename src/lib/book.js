@@ -1,5 +1,5 @@
 // Чтение PDF/TXT для «Подстрочника» и перевод страниц через ИИ.
-import { invokeLLM, hasAI } from './ai'
+import { invokeLLM } from './ai'
 import { translateMany, translateWithNote } from './free'
 
 export async function parseBook(blobOrFile, name = '') {
@@ -57,9 +57,9 @@ const PAGE_SCHEMA = {
 }
 
 export async function translatePage(sentences) {
-  if (!hasAI()) { const ru = await translateMany(sentences); return { sentences: ru.map((t, i) => ({ i, ru: t })), terms: [] } }
   const frags = sentences.map((en, i) => ({ i, en }))
-  return invokeLLM({
+  try {
+  return await invokeLLM({
     schema: PAGE_SCHEMA,
     prompt: `Ты профессиональный переводчик учебной и научной литературы (английский → русский).
 
@@ -70,11 +70,14 @@ ${JSON.stringify(frags)}
 
 Верни JSON: переводы всех фрагментов (поле i — индекс фрагмента) и terms — 12–20 ключевых слов или коротких выражений из этих фрагментов, которые полезно запомнить читателю, с точным переводом по контексту (по-русски, 1–3 слова).`,
   })
+  } catch {
+    const ru = await translateMany(sentences); return { sentences: ru.map((t, i) => ({ i, ru: t })), terms: [] }
+  }
 }
 
 export async function translateSelection(text, context) {
-  if (!hasAI()) return translateWithNote(text)
-  return invokeLLM({
+  try {
+  return await invokeLLM({
     schema: { type: 'object', properties: { translation: { type: 'string' }, note: { type: 'string' } }, required: ['translation'] },
     prompt: `Ты переводчик (английский → русский).
 
@@ -85,4 +88,5 @@ export async function translateSelection(text, context) {
 
 Если выделено одно слово — дай перевод в этом контексте (при необходимости 2–3 значения через запятую). В note — краткая пометка по-русски (часть речи, форма, употребление), не более 10 слов, или пустая строка.`,
   })
+  } catch { return translateWithNote(text) }
 }

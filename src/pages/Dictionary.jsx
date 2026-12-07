@@ -141,7 +141,7 @@ function QuickAdd({ folderId, onAdded }) {
     <div className="min-w-0 flex-1">
       <div className="flex h-12 items-center gap-2 rounded-xl bg-raised pl-4 pr-1.5 lg:h-14 lg:rounded-2xl lg:pl-5 lg:pr-2" style={{ boxShadow: '0 0 0 0.5px var(--hair), 0 2px 8px rgba(30,40,70,0.07)' }}>
         <input value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} disabled={busy}
-          placeholder="Новое слово — и Enter" className="min-w-0 flex-1 bg-transparent text-[18px] lg:text-[19px] text-ink outline-none placeholder:text-ter" />
+          placeholder="Новое слово…" className="min-w-0 flex-1 bg-transparent text-[18px] lg:text-[19px] text-ink outline-none placeholder:text-[15px] placeholder:text-ter" />
         <button onClick={go} disabled={busy} aria-label="Добавить слово" className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-btn px-3.5 text-[15px] font-semibold text-btnink disabled:opacity-60 lg:h-10 lg:rounded-xl lg:px-4">
           {busy ? <Loader2 size={17} className="animate-spin" /> : <Plus size={18} strokeWidth={2.4} />}{busy ? 'Перевожу…' : 'Добавить'}
         </button>
@@ -284,7 +284,7 @@ export default function Dictionary() {
           </div>
           <div className="flex flex-col gap-2 px-4 lg:flex-row lg:gap-3 lg:px-0">
             <QuickAdd folderId={fid} onAdded={(id) => setOpen(id)} />
-            <label className="flex h-11 items-center gap-2 rounded-xl bg-tint px-3.5 text-ter lg:h-14 lg:w-56 lg:shrink-0 lg:rounded-2xl"><SearchIcon size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск" className="w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-ter" /></label>
+            <label className="flex h-11 items-center gap-2 rounded-xl bg-tint px-3.5 text-ter lg:h-14 lg:w-48 lg:shrink-0 lg:rounded-2xl"><SearchIcon size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск" className="w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-ter" /></label>
           </div>
           <Link to={`/dictionary/train?folder=${folder}`} className="mx-4 mt-3 flex h-[50px] items-center justify-center gap-2 rounded-full bg-btn text-[17px] font-semibold text-btnink lg:hidden"><Layers2 size={18} />Тренировка · {list.length}</Link>
           <div className="flex items-center gap-3 px-4 pb-2.5 pt-4 lg:px-1">

@@ -41,7 +41,6 @@ export default function SubjectDetail() {
   const modules = db.Module.filter({ subject_id: id }, 'order_index')
   const lectures = db.Lecture.filter({ subject_id: id }, '-updated_date')
   const assignments = sortAssignments(db.Assignment.filter({ subject_id: id }))
-  const done = lectures.filter((l) => l.status === 'completed').length
 
   function addModule() {
     if (!moduleName.trim()) return
@@ -84,7 +83,7 @@ export default function SubjectDetail() {
             <Link key={l.id} to={`/lectures/${l.id}`} draggable onDragStart={(e) => e.dataTransfer.setData('lecture', l.id)} className="row items-start hover:bg-tint">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: c + '22', color: c }}><FileText size={15} /></span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2"><span className="truncate text-[17px] lg:text-[15px] lg:font-medium">{l.title || 'Без названия'}</span>{l.status === 'completed' && <CheckCircle2 size={14} className="shrink-0 text-sel" />}</span>
+                <span className="flex items-center gap-2"><span className="truncate text-[17px] lg:text-[15px] lg:font-medium">{l.title || 'Без названия'}</span></span>
                 <span className="block truncate text-[13px] text-sec lg:text-[13px]">{stripHtml(l.content).slice(0, 140) || 'пустой конспект'}</span>
                 {l.tags?.length > 0 && <span className="mt-1 block"><Tags tags={l.tags} /></span>}
               </span>
@@ -102,7 +101,7 @@ export default function SubjectDetail() {
         <SubjectGlyph subject={subject} size={56} />
         <div className="min-w-0">
           <h1 className="truncate text-[30px] font-bold leading-tight lg:text-[28px]">{subject.name}</h1>
-          <div className="text-[14px] text-sec lg:text-[15px]">{subject.course || 1} курс{subject.semester ? ` · ${subject.semester}` : ''} · {lectures.length} лекций · {done} завершено{subject.description ? ` · ${subject.description}` : ''}</div>
+          <div className="text-[14px] text-sec lg:text-[15px]">{subject.course || 1} курс{subject.semester ? ` · ${subject.semester}` : ''} · {lectures.length} лекций{subject.description ? ` · ${subject.description}` : ''}</div>
         </div>
       </div>
 
