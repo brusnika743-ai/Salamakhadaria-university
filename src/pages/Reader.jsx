@@ -1,18 +1,53 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Upload, Trash2, ChevronLeft, ChevronRight, Loader2, BookmarkPlus, Check, BookOpen } from 'lucide-react'
+import { Upload, Trash2, ChevronLeft, ChevronRight, Loader2, BookmarkPlus, Check, BookOpen, CloudOff } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { db, putBinary, getBinary, deleteBinary } from '../lib/sync'
-import { parseBook, splitSentences, translatePage, translateSelection } from '../lib/book'
+import { localPut, localGet, localDel } from '../lib/localfiles'
+import { quickTranslate } from '../lib/free'
+import { enrichWords } from '../lib/ai'
+import { COLORS } from '../lib/utils'
 import { Page, Section, Group, Empty } from '../components/ui'
 
 const norm = (s) => (s || '').replace(/[“”„«»]/g, '"').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
-const bookCache = new Map()
+const docs = new Map() // id -> { kind: 'pdf', doc } | { kind: 'text', pages }
 
-export function booksFolder() {
-  let f = db.Folder.all().find((x) => x.system === 'books')
-  if (!f) f = db.Folder.create({ name: 'Из книг (Читалка)', color: 'clay', system: 'books', order_index: 99 })
+/** Папка словаря с названием книги */
+export function bookFolder(source) {
+  let f = db.Folder.all().find((x) => x.source_id === source.id)
+  if (!f) {
+    const keys = Object.keys(COLORS)
+    f = db.Folder.create({ name: source.title, color: keys[db.Folder.all().length % keys.length], source_id: source.id, order_index: db.Folder.all().length })
+  }
   return f
+}
+// для совместимости со старым кодом
+export const booksFolder = () => db.Folder.all().find((x) => x.system === 'books')
+
+async function loadPdfjs() {
+  const pdfjs = await import('pdfjs-dist')
+  if (!pdfjs.GlobalWorkerOptions.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  return pdfjs
+}
+function textPages(text) {
+  const paras = text.replace(/\r/g, '').split(/\n\s*\n/)
+  const pages = []; let cur = ''
+  for (const p of paras) { if (cur && cur.length + p.length > 3000) { pages.push(cur); cur = '' } cur += (cur ? '\n\n' : '') + p.trim() }
+  if (cur.trim()) pages.push(cur)
+  return pages
+}
+async function openBook(source) {
+  if (docs.has(source.id)) return docs.get(source.id)
+  let blob = await localGet(source.id)
+  if (!blob && source.file_uri) { blob = await getBinary(source.file_uri); if (blob) localPut(source.id, blob).catch(() => {}) }
+  if (!blob) throw new Error('Файл книги есть только на том устройстве, где его загрузили. Загрузи книгу здесь ещё раз.')
+  let d
+  if (source.format === 'pdf') {
+    const pdfjs = await loadPdfjs()
+    d = { kind: 'pdf', doc: await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise }
+  } else d = { kind: 'text', pages: textPages(await blob.text()) }
+  docs.set(source.id, d)
+  return d
 }
 
 function Library() {
@@ -25,23 +60,28 @@ function Library() {
     if (!file) return
     setBusy(true); setErr('')
     try {
-      const parsed = await parseBook(file, file.name)
-      const file_uri = await putBinary(file, 'books')
-      const s = db.Source.create({ title: file.name.replace(/\.[^.]+$/, ''), file_name: file.name, file_uri, page_count: parsed.pageCount, format: /\.pdf$/i.test(file.name) ? 'pdf' : 'text', last_page: 1 })
-      bookCache.set(s.id, parsed.pages); nav(`/reader/${s.id}`)
-    } catch (e) { console.error(e); setErr('Не удалось прочитать файл. Подходят PDF и TXT.') }
+      const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
+      let pageCount
+      if (isPdf) { const pdfjs = await loadPdfjs(); const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; pageCount = doc.numPages; doc.destroy() }
+      else pageCount = textPages(await file.text()).length
+      const s = db.Source.create({ title: file.name.replace(/\.[^.]+$/, ''), file_name: file.name, file_uri: null, page_count: pageCount, format: isPdf ? 'pdf' : 'text', last_page: 1, size: file.size })
+      await localPut(s.id, file)
+      // копия в приватный репозиторий — в фоне
+      putBinary(file, 'books').then((uri) => db.Source.update(s.id, { file_uri: uri })).catch(() => db.Source.update(s.id, { upload_failed: true }))
+      nav(`/reader/${s.id}`)
+    } catch (e) { console.error(e); setErr('Не удалось открыть файл. Подходят PDF (с текстом, не скан) и TXT.') }
     setBusy(false)
   }
-  function remove(s) { if (confirm(`Удалить «${s.title}»?`)) { db.Source.delete(s.id); deleteBinary(s.file_uri) } }
+  function remove(s) { if (confirm(`Удалить «${s.title}»? Слова из неё в словаре останутся.`)) { db.Source.delete(s.id); localDel(s.id); docs.delete(s.id); if (s.file_uri) deleteBinary(s.file_uri) } }
   return (
-    <Page title="Читалка" eyebrow="Английские книги с переводом по предложениям" actions={[{ icon: Upload, text: 'Книга', primary: true, onClick: () => input.current?.click() }]}>
+    <Page title="Читалка" eyebrow="Книги на английском — выделяй и сразу видишь перевод" actions={[{ icon: Upload, text: 'Книга', primary: true, onClick: () => input.current?.click() }]}>
       <input ref={input} type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = '' }} />
       <Section>
         <button onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]) }}
           className="flex w-full flex-col items-center gap-2 rounded-[26px] border-2 border-dashed border-hair bg-group px-6 py-10 text-center lg:rounded-[12px]">
           {busy ? <Loader2 size={26} className="animate-spin text-icon" /> : <BookOpen size={26} className="text-icon" />}
-          <span className="text-[17px] lg:text-[15px]">Добавь книгу на английском — PDF или TXT</span>
-          <span className="max-w-md text-[13px] lg:text-[14px] text-sec">Переводится постранично: пока читаешь страницу, готовится следующая. Выделяй слово или фразу — появится перевод по контексту.</span>
+          <span className="text-[17px] lg:text-[16px]">{busy ? 'Открываю книгу…' : 'Добавь книгу — PDF или TXT, любого размера'}</span>
+          <span className="max-w-md text-[13px] lg:text-[14px] text-sec">Книга открывается как есть, в оригинале. Выдели слово, фразу или абзац — сразу появится перевод, и его можно сохранить в словарь, в папку с названием книги.</span>
         </button>
         {err && <p className="mt-2 text-[13px] lg:text-[14px] text-due">{err}</p>}
       </Section>
@@ -49,7 +89,8 @@ function Library() {
         {sources.length ? <Group>{sources.map((s) => (
           <div key={s.id} className="row">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sel text-white"><BookOpen size={17} /></span>
-            <Link to={`/reader/${s.id}`} className="min-w-0 flex-1"><span className="block truncate text-[17px] lg:text-[15px] lg:font-medium">{s.title}</span><span className="text-[13px] text-sec lg:text-[13px]">стр. {s.last_page || 1} из {s.page_count} · {s.format === 'pdf' ? 'PDF' : 'TXT'}</span></Link>
+            <Link to={`/reader/${s.id}`} className="min-w-0 flex-1"><span className="block truncate text-[17px] lg:text-[15px] lg:font-medium">{s.title}</span>
+              <span className="flex items-center gap-1.5 text-[13px] text-sec">стр. {s.last_page || 1} из {s.page_count} · {s.format === 'pdf' ? 'PDF' : 'TXT'}{s.upload_failed && !s.file_uri && <><CloudOff size={12} />только на этом устройстве</>}</span></Link>
             <button aria-label="Удалить книгу" className="p-2 text-ter hover:text-due" onClick={() => remove(s)}><Trash2 size={16} /></button>
           </div>
         ))}</Group> : <Empty>Пока нет книг</Empty>}
@@ -58,108 +99,145 @@ function Library() {
   )
 }
 
+/** Одна страница PDF: картинка страницы + невидимый слой текста для выделения */
+function PdfPage({ doc, n, width }) {
+  const box = useRef(null)
+  const [h, setH] = useState(width * 1.3)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let cancelled = false, task, tl
+    setReady(false)
+    ;(async () => {
+      const pdfjs = await loadPdfjs()
+      const page = await doc.getPage(n)
+      const base = page.getViewport({ scale: 1 })
+      const scale = width / base.width
+      const vp = page.getViewport({ scale })
+      if (cancelled) return
+      setH(vp.height)
+      const el = box.current; el.innerHTML = ''
+      el.style.setProperty('--scale-factor', scale); el.style.setProperty('--total-scale-factor', scale)
+      const canvas = document.createElement('canvas'); const dpr = window.devicePixelRatio || 1
+      canvas.width = Math.floor(vp.width * dpr); canvas.height = Math.floor(vp.height * dpr)
+      canvas.style.width = `${vp.width}px`; canvas.style.height = `${vp.height}px`; canvas.style.display = 'block'
+      el.appendChild(canvas)
+      task = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined })
+      await task.promise
+      if (cancelled) return
+      const layer = document.createElement('div'); layer.className = 'textLayer'; el.appendChild(layer)
+      tl = new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport: vp })
+      await tl.render()
+      if (!cancelled) setReady(true)
+      // заранее готовим следующую страницу (и только её)
+      if (n < doc.numPages) doc.getPage(n + 1).then((p) => p.getTextContent()).catch(() => {})
+    })().catch((e) => console.error(e))
+    return () => { cancelled = true; try { task?.cancel() } catch { /* */ } try { tl?.cancel() } catch { /* */ } }
+  }, [doc, n, width])
+  return (
+    <div className="relative mx-auto overflow-hidden rounded-[6px] bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)]" style={{ width, height: h }}>
+      <div ref={box} className="relative" />
+      {!ready && <div className="absolute inset-0 flex items-center justify-center text-ter"><Loader2 size={20} className="animate-spin" /></div>}
+    </div>
+  )
+}
+
 function Book({ id }) {
+  const { tick } = useStore(); void tick
   const [params, setParams] = useSearchParams()
   const source = db.Source.get(id)
-  const [pages, setPages] = useState(bookCache.get(id) || null)
+  const [book, setBook] = useState(docs.get(id) || null)
   const [err, setErr] = useState('')
   const [page, setPage] = useState(Number(params.get('page')) || source?.last_page || 1)
-  const [tr, setTr] = useState({})
   const [pop, setPop] = useState(null)
-  const busy = useRef(new Set()); const cache = useRef(new Map())
+  const [width, setWidth] = useState(800)
+  const wrap = useRef(null)
+  const cache = useRef(new Map())
   const [savedKeys, setSavedKeys] = useState(() => new Set(db.Word.all().filter((w) => w.source_id === id).map((w) => norm(w.term))))
 
+  useEffect(() => { if (!book && source) openBook(source).then(setBook).catch((e) => setErr(e.message)) }, [id]) // eslint-disable-line
   useEffect(() => {
-    if (pages || !source) return
-    getBinary(source.file_uri).then((b) => { if (!b) throw new Error('Файл книги недоступен'); return parseBook(b, source.file_name) })
-      .then((p) => { bookCache.set(id, p.pages); setPages(p.pages) }).catch((e) => setErr(e.message))
-  }, [id]) // eslint-disable-line
-
-  const sents = (n) => (pages ? splitSentences(pages[n - 1] || '') : [])
-  const ensure = useCallback(async (n) => {
-    const s = sents(n); if (!s.length || busy.current.has(n)) return
-    busy.current.add(n); setTr((p) => ({ ...p, [n]: { loading: true } }))
-    try {
-      let row = db.PageTranslation.filter({ source_id: id, page_number: n })[0]
-      if (!row) {
-        const r = await translatePage(s); const m = new Map((r.sentences || []).map((x) => [x.i, x.ru]))
-        row = db.PageTranslation.create({ source_id: id, page_number: n, sentences: s.map((en, i) => ({ en, ru: m.get(i) || '' })), terms: r.terms || [] })
-      }
-      setTr((p) => ({ ...p, [n]: { sentences: row.sentences, terms: row.terms } }))
-    } catch (e) { busy.current.delete(n); setTr((p) => ({ ...p, [n]: { error: e.message } })) }
-  }, [pages, id]) // eslint-disable-line
-
-  useEffect(() => { if (!pages) return; ensure(page); if (page < pages.length) ensure(page + 1) }, [pages, page]) // eslint-disable-line
+    const el = wrap.current; if (!el) return
+    const ro = new ResizeObserver(([e]) => setWidth(Math.min(860, Math.floor(e.contentRect.width))))
+    ro.observe(el); return () => ro.disconnect()
+  }, [book])
+  // телефон: перевод после долгого нажатия и выделения
+  useEffect(() => {
+    let t; const f = () => { clearTimeout(t); t = setTimeout(() => { if (window.matchMedia('(pointer: coarse)').matches) onUp() }, 700) }
+    document.addEventListener('selectionchange', f); return () => { document.removeEventListener('selectionchange', f); clearTimeout(t) }
+  }) // eslint-disable-line
 
   if (!source) return <Page title="Книга не найдена" back={{ to: '/reader', label: 'Читалка' }} />
-  const total = pages?.length || source.page_count
+  const total = book?.kind === 'pdf' ? book.doc.numPages : book?.pages?.length || source.page_count
   function go(n) {
-    const p = Math.max(1, Math.min(total, n)); setPage(p); setPop(null); window.scrollTo({ top: 0 })
+    const p = Math.max(1, Math.min(total, n)); setPage(p); setPop(null); window.getSelection()?.removeAllRanges(); window.scrollTo({ top: 0 })
     setParams({ page: String(p) }, { replace: true }); db.Source.update(id, { last_page: p })
   }
+  useEffect(() => {
+    const k = (e) => { if (e.target.closest?.('input,textarea')) return; if (e.key === 'ArrowRight') go(page + 1); if (e.key === 'ArrowLeft') go(page - 1) }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  })
+
   async function onUp() {
-    const sel = window.getSelection(); const text = sel?.toString().trim()
-    if (!text || text.length > 400) return
-    const node = sel.anchorNode?.parentElement?.closest('[data-en]')
-    const context = node?.dataset.en || ''
+    const sel = window.getSelection(); const text = sel?.toString().replace(/\s+/g, ' ').trim()
+    if (!text || text.length > 4000 || !wrap.current?.contains(sel.anchorNode)) return
     const rect = sel.getRangeAt(0).getBoundingClientRect(); const key = norm(text)
-    const base = { text, context, x: rect.left + rect.width / 2, y: rect.bottom + window.scrollY + 10 }
+    if (pop && norm(pop.text) === key) return
+    const base = { text, x: rect.left + rect.width / 2, y: rect.bottom + window.scrollY + 10 }
     if (cache.current.has(key)) return setPop({ ...base, ...cache.current.get(key) })
     setPop({ ...base, loading: true })
-    try { const r = await translateSelection(text, context); const v = { main: r.translation, note: r.note || '' }; cache.current.set(key, v); setPop((p) => p && norm(p.text) === key ? { ...p, ...v, loading: false } : p) }
-    catch { setPop((p) => p && norm(p.text) === key ? { ...p, loading: false, error: true } : p) }
+    try {
+      const r = await quickTranslate(text)
+      const v = { main: r.main, groups: text.split(' ').length <= 3 ? r.groups : [] }
+      cache.current.set(key, v); setPop((p) => (p && norm(p.text) === key ? { ...p, ...v, loading: false } : p))
+    } catch { setPop((p) => (p && norm(p.text) === key ? { ...p, loading: false, error: true } : p)) }
   }
   function saveWord() {
     if (!pop?.main) return
-    const f = booksFolder()
-    db.Word.create({ term: pop.text, translation: pop.main, explanation_ru: pop.note, examples: pop.context ? [pop.context] : [], folder_id: f.id, source_id: id, source_title: source.title, page_number: page, level: null, similar_words: [], idioms: [] })
+    const f = bookFolder(source)
+    const alts = (pop.groups || []).flatMap((g) => g.words.slice(0, 2))
+    const translation = [...new Set([pop.main, ...alts].map((x) => x.trim()).filter(Boolean))].slice(0, 4).join(', ')
+    const w = db.Word.create({ term: pop.text, translation, folder_id: f.id, source_id: id, source_title: source.title, page_number: page, level: null, examples: [], similar_words: [], idioms: [] })
     setSavedKeys((s) => new Set(s).add(norm(pop.text)))
+    // короткие слова и фразы — дополняем карточку (значение, примеры, идиомы) в фоне
+    if (pop.text.split(' ').length <= 5) enrichWords([pop.text]).then(([r]) => { if (r) db.Word.update(w.id, { ...r, term: pop.text, folder_id: f.id, source_id: id, source_title: source.title, page_number: page }) }).catch(() => {})
   }
 
-  const cur = tr[page]; const list = sents(page)
+  const wide = typeof window !== 'undefined' && window.innerWidth >= 1024
   return (
     <Page hideTitle back={{ to: '/reader', label: 'Книги' }} toolbarTitle={source.title}
-      actions={[{ node: <span className="text-[12px] lg:text-[13px] text-ter">{cur?.loading ? 'готовлю перевод…' : cur?.error ? '' : cur?.sentences ? 'перевод готов' : ''}</span> }, { icon: ChevronLeft, label: 'Назад', onClick: () => go(page - 1), disabled: page <= 1 }, { text: `${page} / ${total}`, label: 'Страница', onClick: () => { const n = Number(prompt('Перейти на страницу', page)); if (n) go(n) } }, { icon: ChevronRight, label: 'Дальше', onClick: () => go(page + 1), disabled: page >= total }]}
-      contentClass="px-5 lg:px-8">
-      <div className="mx-auto max-w-[1000px] lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-10">
-        <article onMouseUp={onUp} onTouchEnd={() => setTimeout(onUp, 50)} className="pt-2 lg:pt-6">
-          <div className="text-[15px] text-sec lg:text-[15px]">{source.title}</div>
-          {!pages && !err && <p className="mt-6 flex items-center gap-2 text-sec"><Loader2 size={16} className="animate-spin" />Открываю книгу…</p>}
-          {err && <p className="mt-6 text-due">{err}</p>}
-          {cur?.error && <p className="mt-3 rounded-lg bg-duebg px-3 py-2 text-[13px] lg:text-[14px] text-due">{cur.error}</p>}
-          {list.map((en, i) => (
-            <div key={i} data-en={en} className="py-2">
-              <p className="font-serif text-[19px] leading-[1.5]">{en}</p>
-              {cur?.sentences?.[i]?.ru && <p className="mt-0.5 text-[15px] leading-[1.45] text-sec lg:text-[15px]">{cur.sentences[i].ru}</p>}
-            </div>
-          ))}
-          {pages && <div className="mt-8 flex items-center justify-center gap-3 pb-6">
-            <button className="btn-plain" disabled={page <= 1} onClick={() => go(page - 1)}><ChevronLeft size={16} />Назад</button>
-            <span className="text-[13px] lg:text-[14px] tabular-nums text-sec">стр. {page} из {total}</span>
-            <button className="btn-plain" disabled={page >= total} onClick={() => go(page + 1)}>Дальше<ChevronRight size={16} /></button>
-          </div>}
-        </article>
-        <aside className="hidden lg:block lg:pt-6">
-          {cur?.terms?.length > 0 && (<>
-            <div className="text-[13px] lg:text-[14px] font-semibold">Слова страницы</div><div className="mb-2 text-[12px] lg:text-[13px] text-sec">Подобраны по контексту</div>
-            {cur.terms.map((t, i) => <div key={i} className="flex justify-between gap-3 py-1.5 text-[13px] lg:text-[14px]" style={i ? { boxShadow: 'inset 0 0.5px 0 var(--hair)' } : undefined}><span className="font-medium">{t.en}</span><span className="text-right text-sec">{t.ru}</span></div>)}
-          </>)}
-        </aside>
+      actions={[{ icon: ChevronLeft, label: 'Назад', onClick: () => go(page - 1), disabled: page <= 1 }, { text: `${page} / ${total}`, label: 'Перейти на страницу', onClick: () => { const n = Number(prompt('Перейти на страницу', page)); if (n) go(n) } }, { icon: ChevronRight, label: 'Дальше', onClick: () => go(page + 1), disabled: page >= total }]}
+      contentClass="px-3 lg:px-8">
+      <div ref={wrap} onMouseUp={() => setTimeout(onUp, 10)} className="mx-auto max-w-[860px] pt-2 lg:pt-5">
+        {!book && !err && <p className="mt-10 flex items-center justify-center gap-2 text-sec"><Loader2 size={16} className="animate-spin" />Открываю книгу…</p>}
+        {err && <p className="mt-6 rounded-lg bg-duebg px-3 py-2 text-[14px] text-due">{err}</p>}
+        {book?.kind === 'pdf' && <PdfPage doc={book.doc} n={page} width={width} />}
+        {book?.kind === 'text' && (
+          <article className="mx-auto rounded-[6px] bg-white px-6 py-8 font-serif text-[19px] leading-[1.6] text-[#1d1d1f] shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)] lg:px-12 lg:py-12" style={{ maxWidth: width }}>
+            {(book.pages[page - 1] || '').split('\n\n').map((p, i) => <p key={i} className="mb-4 whitespace-pre-line">{p}</p>)}
+          </article>
+        )}
+        {book && <div className="mt-6 flex items-center justify-center gap-3 pb-6">
+          <button className="btn-plain" disabled={page <= 1} onClick={() => go(page - 1)}><ChevronLeft size={16} />Назад</button>
+          <span className="text-[14px] tabular-nums text-sec">стр. {page} из {total}</span>
+          <button className="btn-plain" disabled={page >= total} onClick={() => go(page + 1)}>Дальше<ChevronRight size={16} /></button>
+        </div>}
       </div>
 
       {pop && (<>
         <div className="fixed inset-0 z-40" onClick={() => setPop(null)} />
-        <div className="fixed inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 rounded-[30px] bg-raised p-4 lg:absolute lg:inset-x-auto lg:bottom-auto lg:w-[290px] lg:rounded-[14px]"
-          style={{ boxShadow: '0 0 0 0.5px rgba(0,0,0,0.15), 0 10px 30px rgba(0,0,0,0.2)', ...(window.innerWidth >= 1024 ? { left: Math.max(260, Math.min(pop.x - 145, window.innerWidth - 300)), top: pop.y } : {}) }}>
+        <div className="fixed inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 max-h-[60vh] overflow-y-auto rounded-[30px] bg-raised p-4 lg:absolute lg:inset-x-auto lg:bottom-auto lg:max-h-[420px] lg:rounded-[14px] lg:p-4"
+          style={{ boxShadow: '0 0 0 0.5px rgba(0,0,0,0.15), 0 10px 30px rgba(0,0,0,0.2)', ...(wide ? { width: pop.text.length > 80 ? 440 : 320, left: Math.max(270, Math.min(pop.x - (pop.text.length > 80 ? 220 : 160), window.innerWidth - (pop.text.length > 80 ? 460 : 340))), top: pop.y } : {}) }}>
           <div className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-track lg:hidden" />
-          <div className="line-clamp-2 text-[14px] text-sec lg:text-[13px]">{pop.text}</div>
+          <div className="line-clamp-2 text-[14px] text-sec">{pop.text}</div>
           {pop.loading ? <div className="mt-2 flex items-center gap-2 text-[15px]"><Loader2 size={15} className="animate-spin" />перевожу…</div>
-            : pop.error ? <div className="mt-2 text-[14px] text-due">Не удалось перевести</div>
+            : pop.error ? <div className="mt-2 text-[14px] text-due">Не удалось перевести — проверь интернет</div>
             : <>
-              <div className="mt-0.5 text-[22px] font-semibold lg:text-[16px]">{pop.main}</div>
-              {pop.note && <div className="text-[14px] text-sec lg:text-[13px]">{pop.note}</div>}
-              <button onClick={saveWord} disabled={savedKeys.has(norm(pop.text))} className="btn-primary mt-3 !h-11 w-full text-[17px] lg:!h-8 lg:w-auto lg:text-[15px]">
-                {savedKeys.has(norm(pop.text)) ? <><Check size={16} />В словаре</> : <><BookmarkPlus size={16} />В словарь</>}
+              <div className={pop.text.length > 80 ? 'mt-1 text-[16px] leading-relaxed' : 'mt-0.5 text-[21px] font-semibold leading-snug lg:text-[19px]'} style={pop.text.length > 80 ? undefined : { color: 'var(--link)' }}>{pop.main}</div>
+              {pop.groups?.length > 0 && <div className="mt-2 space-y-1 border-t border-hair pt-2">{pop.groups.map((g) => (
+                <div key={g.pos} className="text-[14px] leading-snug"><span className="mr-1.5 text-[12px] font-semibold uppercase tracking-wide text-ter">{g.pos}</span>{g.words.join(', ')}</div>
+              ))}</div>}
+              <button onClick={saveWord} disabled={savedKeys.has(norm(pop.text))} className="btn-primary mt-3 !h-11 w-full text-[17px] lg:!h-9 lg:w-auto lg:text-[15px]">
+                {savedKeys.has(norm(pop.text)) ? <><Check size={16} />В словаре · «{source.title.slice(0, 24)}»</> : <><BookmarkPlus size={16} />Сохранить в словарь</>}
               </button>
             </>}
         </div>

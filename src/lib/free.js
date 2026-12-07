@@ -35,6 +35,13 @@ export async function translateMany(list, tl = 'ru') {
 }
 
 /** Перевод выделенного слова с вариантами значений */
+export async function quickTranslate(text) {
+  const { main, alts } = await gt(text, 'auto', 'ru')
+  const POS = { noun: 'сущ.', verb: 'глаг.', adjective: 'прил.', adverb: 'нареч.', preposition: 'предлог', pronoun: 'местоим.', conjunction: 'союз', phrase: 'фраза', interjection: 'межд.', abbreviation: 'сокр.', article: 'артикль', particle: 'частица' }
+  const groups = alts.map((a) => ({ pos: POS[a.pos] || a.pos || '', words: a.words.slice(0, 6) })).filter((g) => g.words.length)
+  return { main, groups }
+}
+
 export async function translateWithNote(text) {
   const { main, alts } = await gt(text)
   const POS = { noun: 'сущ.', verb: 'глаг.', adjective: 'прил.', adverb: 'нареч.', preposition: 'предлог', pronoun: 'местоим.', conjunction: 'союз', phrase: 'фраза' }
