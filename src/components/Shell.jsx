@@ -19,12 +19,10 @@ const LIB = [
   { to: '/courses', icon: GraduationCap, label: 'Курсы' },
   { to: '/subjects', icon: BookMarked, label: 'Предметы' },
   { to: '/modules', icon: Layers, label: 'Модули' },
-  { to: '/notes', icon: FileText, label: 'Конспекты' },
   { to: '/assignments', icon: ListChecks, label: 'Задания', count: true },
 ]
 const TOOLS = [
   { to: '/search', icon: Search, label: 'Поиск' },
-  { to: '/upload', icon: ScanText, label: 'Распознать фото' },
   { to: '/reader', icon: BookOpen, label: 'Читалка' },
   { to: '/dictionary', icon: Languages, label: 'Словарь' },
 ]
@@ -84,8 +82,7 @@ function Sidebar() {
         </div>
       </nav>
       <div className="mt-auto flex flex-col gap-1">
-        <button onClick={() => setImportOpen(true)} className="flex h-[30px] items-center gap-2.5 rounded-[8px] px-2.5 text-[12px] lg:text-[13px] text-sec hover:bg-tint"><Upload size={15} />Импорт и экспорт</button>
-        <button onClick={() => setSettingsOpen(true)} className="flex h-[30px] items-center gap-2.5 rounded-[8px] px-2.5 text-[12px] lg:text-[13px] text-sec hover:bg-tint"><Settings size={15} />Настройки</button>
+        <button onClick={() => setSettingsOpen(true)} className="flex h-[32px] items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] text-sec hover:bg-tint"><Settings size={16} />Настройки</button>
         <div className="flex items-center gap-2.5 px-2.5 pb-1 pt-2" style={{ boxShadow: 'inset 0 0.5px 0 var(--hair)' }}>
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sel text-[11px] lg:text-[12px] font-semibold text-white">ДС</span>
           <span className="flex min-w-0 flex-col"><span className="text-[12px] lg:text-[13px] font-semibold">Дарья Саламаха</span><SyncBadge /></span>
