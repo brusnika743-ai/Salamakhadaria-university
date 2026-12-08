@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Upload, Trash2, ChevronLeft, ChevronRight, Loader2, BookmarkPlus, Check, BookOpen, CloudOff } from 'lucide-react'
+import { Upload, Trash2, ChevronLeft, ChevronRight, Loader2, BookmarkPlus, Check, BookOpen, CloudOff, ZoomIn, ZoomOut } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { db, putBinary, getBinary, deleteBinary } from '../lib/sync'
 import { localPut, localGet, localDel } from '../lib/localfiles'
@@ -104,7 +104,7 @@ function Library() {
 }
 
 /** Одна страница PDF: картинка страницы + невидимый слой текста для выделения */
-function PdfPage({ doc, n, width, aspect, active }) {
+function PdfPage({ doc, n, width, shown, aspect, active }) {
   const box = useRef(null)
   const [h, setH] = useState(null)
   const [ready, setReady] = useState(false)
@@ -136,8 +136,8 @@ function PdfPage({ doc, n, width, aspect, active }) {
     return () => { cancelled = true; try { task?.cancel() } catch { /* */ } try { tl?.cancel() } catch { /* */ } }
   }, [doc, n, width, active])
   return (
-    <div data-page={n} className="relative mx-auto mb-4 overflow-hidden rounded-[6px] bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)]" style={{ width, height: h || width * aspect }}>
-      <div ref={box} className="relative" />
+    <div data-page={n} className="relative mx-auto mb-4 overflow-hidden rounded-[6px] bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)]" style={{ width: shown, height: (h ? h * (shown / width) : shown * aspect) }}>
+      <div ref={box} className="relative origin-top-left" style={shown !== width ? { transform: `scale(${shown / width})` } : undefined} />
       {!ready && <div className="absolute inset-0 flex items-center justify-center text-[13px] text-ter">{active ? <Loader2 size={20} className="animate-spin" /> : `стр. ${n}`}</div>}
     </div>
   )
@@ -151,7 +151,14 @@ function Book({ id }) {
   const [err, setErr] = useState('')
   const [page, setPage] = useState(Number(params.get('page')) || source?.last_page || 1)
   const [pop, setPop] = useState(null)
-  const [width, setWidth] = useState(800)
+  const [baseW, setBaseW] = useState(800)
+  const [zoom, setZoomRaw] = useState(() => Number(localStorage.getItem('unik:readerZoom')) || 1)
+  const shownW = Math.round(baseW * zoom)
+  const [width, setWidth] = useState(shownW) // ширина, в которой реально отрисованы страницы
+  const setZoom = (fn) => setZoomRaw((z) => { const v = Math.min(3, Math.max(0.6, typeof fn === 'function' ? fn(z) : fn)); try { localStorage.setItem('unik:readerZoom', String(v)) } catch { /* */ } return v })
+  const outer = useRef(null)
+  const anchor = useRef(null)
+  const rangeRef = useRef(null)
   const wrap = useRef(null)
   const cache = useRef(new Map())
   const [aspect, setAspect] = useState(1.3)
@@ -185,10 +192,52 @@ function Book({ id }) {
     return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); clearTimeout(saveT) }
   }, [book]) // eslint-disable-line
   useEffect(() => {
-    const el = wrap.current; if (!el) return
-    const ro = new ResizeObserver(([e]) => setWidth(Math.min(860, Math.floor(e.contentRect.width))))
-    ro.observe(el); return () => ro.disconnect()
+    const el = outer.current; if (!el) return
+    let t; const ro = new ResizeObserver(([e]) => { clearTimeout(t); t = setTimeout(() => setBaseW(Math.min(860, Math.floor(e.contentRect.width))), 150) })
+    ro.observe(el); return () => { ro.disconnect(); clearTimeout(t) }
   }, [book])
+  // перерисовываем страницы в новом масштабе, когда масштаб перестал меняться
+  useEffect(() => { const t = setTimeout(() => setWidth(shownW), 220); return () => clearTimeout(t) }, [shownW])
+  // при смене масштаба остаёмся на том же месте страницы
+  const prevShown = useRef(shownW)
+  useLayoutEffect(() => {
+    const a = anchor.current; const old = prevShown.current; prevShown.current = shownW
+    if (!a || old === shownW) return
+    const el = document.querySelector(`[data-page="${a.n}"]`); if (!el) return
+    const r = el.getBoundingClientRect()
+    window.scrollTo({ top: window.scrollY + r.top + a.frac * r.height - a.y })
+    const w = wrap.current; if (w) w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2
+  }, [shownW])
+  // щипок на тачпаде / Cmd+ и Cmd− — масштабируем книгу, а не весь сайт
+  useEffect(() => {
+    const remember = () => {
+      const y = window.innerHeight * 0.4
+      const el = [...document.querySelectorAll('[data-page]')].find((e) => { const r = e.getBoundingClientRect(); return r.top <= y && r.bottom >= y })
+      if (el) { const r = el.getBoundingClientRect(); anchor.current = { n: el.dataset.page, frac: (y - r.top) / r.height, y } }
+    }
+    const wheel = (e) => { if (!e.ctrlKey) return; e.preventDefault(); remember(); setZoom((z) => z * Math.exp(-Math.max(-25, Math.min(25, e.deltaY)) * 0.012)) }
+    const key = (e) => {
+      if (!(e.metaKey || e.ctrlKey)) return
+      if (e.key === '=' || e.key === '+') { e.preventDefault(); remember(); setZoom((z) => z * 1.15) }
+      else if (e.key === '-') { e.preventDefault(); remember(); setZoom((z) => z / 1.15) }
+      else if (e.key === '0') { e.preventDefault(); remember(); setZoom(1) }
+    }
+    window.addEventListener('wheel', wheel, { passive: false }); window.addEventListener('keydown', key)
+    return () => { window.removeEventListener('wheel', wheel); window.removeEventListener('keydown', key) }
+  }, []) // eslint-disable-line
+  // окошко перевода держится у выделенного текста при прокрутке и масштабе
+  useEffect(() => {
+    if (!pop) return
+    let raf = 0
+    const upd = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      const rg = rangeRef.current
+      if (!rg || !rg.startContainer?.isConnected) return
+      const r = rg.getBoundingClientRect(); if (!r.width && !r.height) return
+      setPop((p) => (p ? { ...p, x: r.left + r.width / 2, y: r.bottom + 10 } : p))
+    }) }
+    window.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd)
+    return () => { window.removeEventListener('scroll', upd); window.removeEventListener('resize', upd); cancelAnimationFrame(raf) }
+  }, [!!pop]) // eslint-disable-line
   // телефон: перевод после долгого нажатия и выделения
   useEffect(() => {
     let t; const f = () => { clearTimeout(t); t = setTimeout(() => { if (window.matchMedia('(pointer: coarse)').matches) onUp() }, 700) }
@@ -214,7 +263,8 @@ function Book({ id }) {
     const rect = sel.getRangeAt(0).getBoundingClientRect(); const key = norm(text)
     if (pop && norm(pop.text) === key) return
     const pg = Number(sel.anchorNode?.parentElement?.closest('[data-page]')?.dataset.page) || page
-    const base = { text, page: pg, x: rect.left + rect.width / 2, y: rect.bottom + window.scrollY + 10 }
+    rangeRef.current = sel.getRangeAt(0).cloneRange()
+    const base = { text, page: pg, x: rect.left + rect.width / 2, y: rect.bottom + 10 }
     if (cache.current.has(key)) return setPop({ ...base, ...cache.current.get(key) })
     setPop({ ...base, loading: true })
     try {
@@ -238,16 +288,18 @@ function Book({ id }) {
   const wide = typeof window !== 'undefined' && window.innerWidth >= 1024
   return (
     <Page hideTitle back={{ to: '/reader', label: 'Книги' }} toolbarTitle={source.title}
-      actions={[{ icon: ChevronLeft, label: 'Назад', onClick: () => go(page - 1), disabled: page <= 1 }, { text: `${page} / ${total}`, label: 'Перейти на страницу', onClick: () => { const n = Number(prompt('Перейти на страницу', page)); if (n) go(n) } }, { icon: ChevronRight, label: 'Дальше', onClick: () => go(page + 1), disabled: page >= total }]}
+      actions={[{ icon: ZoomOut, label: 'Уменьшить', onClick: () => setZoom((z) => z / 1.15) }, { text: `${Math.round(zoom * 100)}%`, label: 'Обычный размер', onClick: () => setZoom(1) }, { icon: ZoomIn, label: 'Увеличить', onClick: () => setZoom((z) => z * 1.15) }, { icon: ChevronLeft, label: 'Назад', onClick: () => go(page - 1), disabled: page <= 1 }, { text: `${page} / ${total}`, label: 'Перейти на страницу', onClick: () => { const n = Number(prompt('Перейти на страницу', page)); if (n) go(n) } }, { icon: ChevronRight, label: 'Дальше', onClick: () => go(page + 1), disabled: page >= total }]}
       contentClass="px-3 lg:px-8">
-      <div ref={wrap} onMouseUp={() => setTimeout(onUp, 10)} className="mx-auto max-w-[860px] pt-2 lg:pt-5">
+      <div ref={outer} className="mx-auto max-w-[860px]" />
+      <div ref={wrap} onMouseUp={() => setTimeout(onUp, 10)} className="overflow-x-auto pt-2 lg:pt-5">
+      <div className="mx-auto w-max min-w-full">
         {!book && !err && <p className="mt-10 flex items-center justify-center gap-2 text-sec"><Loader2 size={16} className="animate-spin" />Открываю книгу…</p>}
         {err && <p className="mt-6 rounded-lg bg-duebg px-3 py-2 text-[14px] text-due">{err}</p>}
         {book?.kind === 'pdf' && Array.from({ length: book.doc.numPages }, (_, i) => i + 1).map((n) => (
-          <PdfPage key={n} doc={book.doc} n={n} width={width} aspect={aspect} active={n >= page - 1 && n <= page + 1} />
+          <PdfPage key={n} doc={book.doc} n={n} width={width} shown={shownW} aspect={aspect} active={n >= page - 1 && n <= page + 1} />
         ))}
         {book?.kind === 'text' && (
-          <article className="mx-auto rounded-[6px] bg-white px-6 py-8 font-serif text-[19px] leading-[1.6] text-[#1d1d1f] shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)] lg:px-12 lg:py-12" style={{ maxWidth: width }}>
+          <article className="mx-auto rounded-[6px] bg-white px-6 py-8 font-serif text-[19px] leading-[1.6] text-[#1d1d1f] shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_6px_24px_rgba(20,30,60,0.10)] lg:px-12 lg:py-12" style={{ maxWidth: shownW, fontSize: 19 * zoom }}>
             {book.pages.map((pg, k) => (
               <section key={k} data-page={k + 1}>
                 {k > 0 && <div className="my-6 text-center text-[12px] text-[#8a8f99]">· {k + 1} ·</div>}
@@ -258,11 +310,12 @@ function Book({ id }) {
         )}
         {book && <div className="py-8 text-center text-[13px] text-ter">Конец книги</div>}
       </div>
+      </div>
 
       {pop && (<>
         <div className="fixed inset-0 z-40" onClick={() => setPop(null)} />
-        <div className="fixed inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 max-h-[60vh] overflow-y-auto rounded-[30px] bg-raised p-4 lg:absolute lg:inset-x-auto lg:bottom-auto lg:max-h-[420px] lg:rounded-[14px] lg:p-4"
-          style={{ boxShadow: '0 0 0 0.5px rgba(0,0,0,0.15), 0 10px 30px rgba(0,0,0,0.2)', ...(wide ? { width: pop.text.length > 80 ? 440 : 320, left: Math.max(270, Math.min(pop.x - (pop.text.length > 80 ? 220 : 160), window.innerWidth - (pop.text.length > 80 ? 460 : 340))), top: pop.y } : {}) }}>
+        <div className="fixed inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 max-h-[60vh] overflow-y-auto rounded-[30px] bg-raised p-4 lg:inset-x-auto lg:bottom-auto lg:max-h-[420px] lg:rounded-[14px] lg:p-4"
+          style={{ boxShadow: '0 0 0 0.5px rgba(0,0,0,0.15), 0 10px 30px rgba(0,0,0,0.2)', ...(wide ? { width: pop.text.length > 80 ? 440 : 320, left: Math.max(270, Math.min(pop.x - (pop.text.length > 80 ? 220 : 160), window.innerWidth - (pop.text.length > 80 ? 460 : 340))), top: Math.max(64, Math.min(pop.y, window.innerHeight - 240)) } : {}) }}>
           <div className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-track lg:hidden" />
           <div className="line-clamp-2 text-[14px] text-sec">{pop.text}</div>
           {pop.loading ? <div className="mt-2 flex items-center gap-2 text-[15px]"><Loader2 size={15} className="animate-spin" />перевожу…</div>
