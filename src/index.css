@@ -253,3 +253,10 @@ html.dark, html.dark body { background: var(--backdrop) !important; background-a
   }
 
 .textLayer ::selection { background: rgba(120,140,200,0.35); }
+
+/* Тёмная тема: чёрный текст, вставленный из других сайтов, становится светлым; на цветных выделениях текст остаётся тёмным */
+.dark .prose-note:not(.pdf-export), .dark .ql-editor { color: var(--ink); }
+.dark .prose-note:not(.pdf-export) [style*="color"], .dark .ql-editor [style*="color"] { color: inherit !important; }
+.dark .prose-note:not(.pdf-export) [style*="background"], .dark .ql-editor [style*="background"] { color: #1d1d1f !important; }
+.dark .prose-note:not(.pdf-export) [style*="background-color: rgb(255, 255, 255)"], .dark .ql-editor [style*="background-color: rgb(255, 255, 255)"],
+.dark .prose-note:not(.pdf-export) [style*="background-color: transparent"], .dark .ql-editor [style*="background-color: transparent"] { background-color: transparent !important; color: inherit !important; }

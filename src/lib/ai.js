@@ -20,7 +20,7 @@ async function invokeFree({ prompt, schema, images = [] }) {
   const content = images.length
     ? [{ type: 'text', text }, ...images.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mimeType};base64,${i.data}` } }))]
     : text
-  const body = { model: 'openai', messages: [{ role: 'user', content }], ...(schema ? { response_format: { type: 'json_object' } } : {}), private: true }
+  const body = { model: 'openai', messages: [{ role: 'user', content }], ...(schema ? { response_format: { type: 'json_object' } } : {}), private: true, referrer: 'unik-salamakha' }
   let last
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -31,6 +31,13 @@ async function invokeFree({ prompt, schema, images = [] }) {
       const out = data.choices?.[0]?.message?.content || ''
       return schema ? parseJson(out) : out
     } catch (e) { last = e; if (attempt < 2) await new Promise((ok) => setTimeout(ok, 1500)) }
+  }
+  // запасной путь того же сервиса (простой GET-запрос)
+  if (!images.length) {
+    try {
+      const r = await fetch(`https://text.pollinations.ai/${encodeURIComponent(text.slice(0, 6000))}?model=openai${schema ? '&json=true' : ''}&private=true&referrer=unik-salamakha`)
+      if (r.ok) { const out = await r.text(); return schema ? parseJson(out) : out }
+    } catch (e) { last = e }
   }
   throw last || new Error('ИИ сейчас не отвечает, попробуй через минуту')
 }

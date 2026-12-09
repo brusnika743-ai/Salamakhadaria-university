@@ -4,6 +4,7 @@ import { ListPlus, Plus, ArrowUpDown, CircleCheck, Layers2, Volume2, ChevronDown
 import { useStore } from '../lib/store'
 import { db } from '../lib/sync'
 import { enrichWords } from '../lib/ai'
+import { fillMissing } from '../lib/wordFill'
 import { COLORS, COLOR_NAMES, LEVELS, speak, cn, plural } from '../lib/utils'
 import { Page, Group, Level, Modal, Field, Empty } from '../components/ui'
 
@@ -227,6 +228,7 @@ export default function Dictionary() {
   const [addMenu, setAddMenu] = useState(false)
   const [sortMenu, setSortMenu] = useState(false)
 
+  useEffect(() => { const t = setTimeout(() => fillMissing(), 2500); return () => clearTimeout(t) }, [])
   const wide = useWide()
   const cur = folders.find((f) => f.id === folder)
   const list = useMemo(() => {
